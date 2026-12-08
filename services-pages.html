@@ -592,7 +592,9 @@
   // NAVIGATION FUNCTIONS
   // ═══════════════════════════════════════
   function goHome() {
-    window.history.back();
+    // Always return to the homepage — history.back() used to send visitors
+    // who arrived from Google back out of the site.
+    window.location.href = 'index.html';
   }
 
   // ═══════════════════════════════════════
