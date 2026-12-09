@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مشروعي | مصطفى عفيفي للتشطيبات والديكور</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#0e0c09">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#c9a84c; --gold-lt:#e8cc7a; --gold-dk:#8a6420;
+  --cream:#faf8f3; --cream2:#f2ede1; --cream3:#e8e0cc;
+  --dark:#0e0c09; --dark2:#1a1710; --dark3:#252118;
+  --text:#1a1710; --text2:#5a5040; --text3:#9a8e78;
+  --white:#fff; --ok:#0f7a4d; --ok-soft:rgba(15,122,77,.08);
+  --warn:#b45309; --warn-soft:rgba(180,83,9,.09);
+  --bad:#b91c1c; --bad-soft:rgba(185,28,28,.07);
+  --r:14px; --shadow:0 8px 32px rgba(14,12,9,.10);
+}
+*,*::before,*::after{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--cream); color:var(--text);
+  font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;
+  font-size:15px; line-height:1.65; -webkit-text-size-adjust:100%;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+button{font:inherit;color:inherit;cursor:pointer;}
+a{color:var(--gold-dk);}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+.hidden{display:none !important;}
+
+/* ── brand bar ── */
+.brandbar{
+  background:var(--dark); color:#f3ecdc; padding:14px 16px;
+  display:flex; align-items:center; gap:12px;
+  border-bottom:2px solid var(--gold-dk);
+}
+.brandbar img{height:38px;width:auto;display:block;}
+.brandbar .t{flex:1;min-width:0;}
+.brandbar .t b{display:block;font-size:15px;font-weight:900;letter-spacing:.2px;}
+.brandbar .t span{display:block;font-size:11.5px;color:#b9ab8b;margin-top:1px;}
+.btn-ghost{
+  background:transparent;border:1px solid rgba(201,168,76,.45);color:var(--gold-lt);
+  border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700;white-space:nowrap;
+}
+
+/* ── sign in ── */
+.signin-wrap{min-height:calc(100vh - 70px);display:flex;align-items:center;justify-content:center;padding:24px 16px 48px;}
+.signin{
+  width:100%;max-width:420px;background:var(--white);border-radius:var(--r);
+  box-shadow:var(--shadow);overflow:hidden;border:1px solid var(--cream3);
+}
+.signin .hero{background:var(--dark);padding:26px 22px 22px;text-align:center;}
+.signin .hero img{height:56px;width:auto;margin:0 auto 10px;display:block;}
+.signin .hero h1{font-size:19px;font-weight:900;color:#f3ecdc;margin:0;}
+.signin .hero p{font-size:12.5px;color:#b9ab8b;margin:6px 0 0;}
+.signin form{padding:22px;}
+.signin label{display:block;font-size:12.5px;font-weight:700;color:var(--text2);margin-bottom:7px;}
+.signin input{
+  width:100%;padding:14px 16px;border:1.5px solid var(--cream3);border-radius:10px;
+  font-family:inherit;font-size:19px;font-weight:900;letter-spacing:2px;text-align:center;
+  background:var(--cream);color:var(--text);
+}
+.signin input:focus{border-color:var(--gold);outline:none;background:#fff;}
+.btn-gold{
+  width:100%;padding:14px;margin-top:14px;border:0;border-radius:10px;
+  background:linear-gradient(135deg,var(--gold),var(--gold-dk));color:#fff;
+  font-size:15px;font-weight:900;letter-spacing:.3px;
+}
+.btn-gold[disabled]{opacity:.6;cursor:default;}
+.msg{margin-top:12px;font-size:13px;font-weight:700;border-radius:10px;padding:10px 12px;display:none;}
+.msg.show{display:block;}
+.msg.err{background:var(--bad-soft);color:var(--bad);border:1px solid rgba(185,28,28,.2);}
+.msg.ok{background:var(--ok-soft);color:var(--ok);border:1px solid rgba(15,122,77,.2);}
+.hint{font-size:11.5px;color:var(--text3);text-align:center;margin:14px 0 0;line-height:1.6;}
+
+/* ── app shell ── */
+.tabs{
+  position:sticky;top:0;z-index:20;background:var(--cream);
+  border-bottom:1px solid var(--cream3);overflow-x:auto;overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none;}
+.tabs .inner{display:flex;gap:4px;padding:0 10px;min-width:max-content;}
+.tab{
+  background:none;border:0;border-bottom:3px solid transparent;
+  padding:12px 12px 10px;font-size:13.5px;font-weight:700;color:var(--text3);white-space:nowrap;
+}
+.tab[aria-selected="true"]{color:var(--gold-dk);border-bottom-color:var(--gold);}
+main{padding:16px 14px 40px;max-width:820px;margin:0 auto;}
+.card{
+  background:var(--white);border:1px solid var(--cream3);border-radius:var(--r);
+  padding:16px;box-shadow:0 1px 2px rgba(14,12,9,.04);margin-bottom:12px;
+}
+.card h2{font-size:14.5px;font-weight:900;margin:0 0 10px;color:var(--text);}
+.card h3{font-size:13px;font-weight:900;margin:0 0 8px;color:var(--text2);}
+.muted{color:var(--text3);font-size:12.5px;font-weight:600;}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.pill{font-size:11px;font-weight:900;padding:3px 9px;border-radius:999px;white-space:nowrap;}
+.pill.done{background:var(--ok-soft);color:var(--ok);}
+.pill.wip{background:var(--warn-soft);color:var(--warn);}
+.pill.todo{background:var(--cream2);color:var(--text3);}
+.pill.appr{background:var(--ok-soft);color:var(--ok);}
+.pill.rej{background:var(--bad-soft);color:var(--bad);}
+.bar{height:10px;border-radius:999px;background:var(--cream2);overflow:hidden;}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold-dk),var(--gold-lt));}
+.big{font-size:26px;font-weight:900;line-height:1.2;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--cream3);}
+.kv:last-child{border-bottom:0;}
+.kv b{font-weight:900;}
+.good{color:var(--ok);} .bad{color:var(--bad);} .gold{color:var(--gold-dk);}
+.empty{text-align:center;padding:34px 16px;color:var(--text3);font-size:13.5px;font-weight:700;}
+.approve{margin-top:10px;padding-top:10px;border-top:1px solid var(--cream3);}
+.approve .state{font-size:12.5px;font-weight:900;margin-bottom:8px;}
+.approve .acts{display:flex;gap:8px;flex-wrap:wrap;}
+.approve .acts .sp{flex:1;}
+.approve .note{font-size:12px;color:var(--text3);font-weight:700;margin-top:6px;}
+.btn-sm{border-radius:9px;padding:8px 14px;font-size:12.5px;font-weight:900;border:1.5px solid transparent;}
+.btn-yes{background:var(--ok);color:#fff;}
+.btn-no{background:#fff;color:var(--bad);border-color:rgba(185,28,28,.35);}
+.btn-out{background:#fff;border-color:var(--cream3);color:var(--text2);}
+.btn-sm[disabled]{opacity:.45;cursor:default;}
+.item{border:1px solid var(--cream3);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--white);}
+.item .nm{font-size:13.5px;font-weight:900;}
+.item .ln{font-size:12px;color:var(--text2);font-weight:700;margin-top:4px;}
+.gallery{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.gallery img{width:100%;height:130px;object-fit:cover;border-radius:10px;display:block;background:var(--cream2);cursor:zoom-in;}
+.banner{
+  border-radius:12px;padding:12px 14px;font-size:12.5px;font-weight:700;margin-bottom:12px;
+  display:flex;gap:10px;align-items:flex-start;line-height:1.6;
+}
+.banner.open{background:var(--ok-soft);color:var(--ok);border:1px solid rgba(15,122,77,.22);}
+.banner.lock{background:var(--warn-soft);color:var(--warn);border:1px solid rgba(180,83,9,.22);}
+.banner.demo{background:rgba(201,168,76,.12);color:var(--gold-dk);border:1px solid rgba(201,168,76,.35);}
+.banner.info{background:var(--cream2);color:var(--text2);border:1px solid var(--cream3);}
+.frame-wrap{background:#fff;border:1px solid var(--cream3);border-radius:var(--r);overflow:hidden;}
+iframe{width:100%;min-height:78vh;border:0;display:block;}
+
+/* ── modal ── */
+.overlay{
+  position:fixed;inset:0;background:rgba(14,12,9,.55);z-index:60;
+  display:none;align-items:center;justify-content:center;padding:18px;
+}
+.overlay.open{display:flex;}
+.dialog{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:420px;box-shadow:var(--shadow);}
+.dialog h3{margin:0 0 4px;font-size:16px;font-weight:900;}
+.dialog p{margin:0 0 12px;font-size:12.5px;color:var(--text2);font-weight:600;}
+.dialog textarea{
+  width:100%;min-height:88px;border:1.5px solid var(--cream3);border-radius:10px;
+  padding:10px 12px;font-family:inherit;font-size:14px;resize:vertical;background:var(--cream);
+}
+.dialog .acts{display:flex;gap:8px;margin-top:14px;}
+.dialog .acts button{flex:1;}
+
+/* ── lightbox / toast ── */
+.lightbox{position:fixed;inset:0;background:rgba(14,12,9,.92);z-index:70;display:none;align-items:center;justify-content:center;padding:12px;}
+.lightbox.open{display:flex;}
+.lightbox img{max-width:100%;max-height:92vh;border-radius:8px;}
+.toast{
+  position:fixed;bottom:22px;right:50%;transform:translateX(50%) translateY(20px);
+  background:var(--dark);color:#f3ecdc;padding:11px 18px;border-radius:999px;
+  font-size:13px;font-weight:800;z-index:80;opacity:0;transition:.25s;pointer-events:none;
+  max-width:90vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(50%) translateY(0);}
+.toast.err{background:var(--bad);}
+.skel{height:88px;border-radius:var(--r);background:linear-gradient(90deg,var(--cream2),var(--cream3),var(--cream2));background-size:200% 100%;animation:sh 1.2s infinite;margin-bottom:12px;}
+@keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.foot{text-align:center;font-size:11.5px;color:var(--text3);padding:8px 0 24px;}
+.foot a{color:var(--gold-dk);font-weight:800;text-decoration:none;}
+</style>
+</head>
+<body>
+
+<!-- ══ brand ══ -->
+<header class="brandbar">
+  <img src="../logo.png" alt="مصطفى عفيفي للتشطيبات والديكور" onerror="this.style.display='none'">
+  <div class="t">
+    <b>مشروعي</b>
+    <span>مصطفى عفيفي للتشطيبات والديكور</span>
+  </div>
+  <button class="btn-ghost hidden" id="btnOut" type="button">خروج</button>
+</header>
+
+<!-- ══ sign in ══ -->
+<div class="signin-wrap" id="viewSignin">
+  <div class="signin">
+    <div class="hero">
+      <img src="../logo.png" alt="" onerror="this.style.display='none'">
+      <h1>دخول العميل</h1>
+      <p>اكتب كود المشروع اللي المكتب أعطاه لك</p>
+    </div>
+    <form id="signinForm" autocomplete="off">
+      <label for="code">كود المشروع</label>
+      <input id="code" name="code" type="text" inputmode="text" autocapitalize="characters"
+             autocomplete="off" spellcheck="false" placeholder="••••••" maxlength="24" required>
+      <button class="btn-gold" id="btnSignin" type="submit">دخول</button>
+      <div class="msg err" id="signinMsg"></div>
+      <p class="hint">الكود هو وسيلة الدخول الوحيدة، مفيش إيميل ولا كلمة سر.<br>
+        لو الكود مش شغال، كلّم المكتب على <a href="https://wa.me/201115611777">01115611777</a>.</p>
+    </form>
+  </div>
+</div>
+
+<!-- ══ app ══ -->
+<div id="viewApp" class="hidden">
+  <nav class="tabs"><div class="inner" id="tabs" role="tablist"></div></nav>
+  <main id="main"></main>
+  <div class="foot">مصطفى عفيفي للتشطيبات والديكور · <a href="https://wa.me/201115611777">01115611777</a></div>
+</div>
+
+<!-- ══ approval dialog ══ -->
+<div class="overlay" id="dlg">
+  <div class="dialog">
+    <h3 id="dlgTitle">موافقة</h3>
+    <p id="dlgSub"></p>
+    <textarea id="dlgNote" placeholder="ملاحظة (اختياري)"></textarea>
+    <div class="acts">
+      <button class="btn-sm btn-out" id="dlgCancel" type="button">إلغاء</button>
+      <button class="btn-sm" id="dlgOk" type="button">تأكيد</button>
+    </div>
+  </div>
+</div>
+
+<div class="lightbox" id="lb"><img id="lbImg" alt=""></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+/* ═══════════════════════════════════════════════════════════
+   MAI client portal — the client side of the same model the app uses.
+   Access model and schema: client-portal.md. Rules: firestore.rules.
+   The client types only their code; the account Firebase knows is
+   client-<CODE>@clients.mafifi-innovations.app with the code as password.
+   ═══════════════════════════════════════════════════════════ */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
+  setPersistence, browserLocalPersistence
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, collection, getDocs, addDoc, updateDoc
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const CLIENT_DOMAIN = 'clients.mafifi-innovations.app';
+const clientEmail = code => `client-${String(code).trim().toUpperCase()}@${CLIENT_DOMAIN}`;
+
+const app  = initializeApp({
+  apiKey: "AIzaSyDqtlM7O79lNRWHZoTnkN_UghNFSGbjaeA",
+  authDomain: "mafifi-innovations.firebaseapp.com",
+  projectId: "mafifi-innovations",
+  storageBucket: "mafifi-innovations.firebasestorage.app",
+  messagingSenderId: "549523788535",
+  appId: "1:549523788535:web:fb53351313205545def9f2"
+});
+const auth = getAuth(app);
+const db   = getFirestore(app);
+setPersistence(auth, browserLocalPersistence).catch(()=>{});
+
+/* ── state ── */
+const S = {
+  uid: '', byName: 'العميل', projectId: '', p: null,
+  approvals: [], tab: 'overview', serverSetup: null, demo: false, seeded: false
+};
+
+/* ── tiny helpers ── */
+const $  = id => document.getElementById(id);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const money = v => {
+  const n = Math.round(num(v)), s = Math.abs(n).toString(), out = [];
+  for (let i = 0; i < s.length; i++) { if (i && (s.length - i) % 3 === 0) out.push(','); out.push(s[i]); }
+  return (n < 0 ? '-' : '') + out.join('') + ' ج.م';
+};
+const str = v => String(v == null ? '' : v).trim();
+
+let toastT = null;
+function toast(text, isErr) {
+  const el = $('toast');
+  el.textContent = text;
+  el.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { el.className = 'toast' + (isErr ? ' err' : ''); }, 3200);
+}
+
+/* ── project helpers (mirror of the app's Project model) ── */
+const items  = (p, type) => Array.isArray(p && p[type]) ? p[type].filter(x => x && typeof x === 'object') : [];
+const approved = (p, type) => items(p, type).filter(x => x.clientApproved === true);
+const perms = p => (p && p.meta && p.meta.clientPerms) || {};
+const on = (p, k) => perms(p)[k] !== false;
+const projectName = p => str(p?.meta?.name) || 'مشروع بدون اسم';
+const clientName  = p => str(p?.meta?.clientName);
+const progress    = p => Math.max(0, Math.min(100, num(p?.meta?.progress)));
+const clientPaid  = p => num(p?.meta?.clientPaid);
+function clientBalance(p) {
+  let active = 0;
+  for (const x of [...items(p,'finish'), ...items(p,'furn')]) {
+    const c = num(x.cost), pd = num(x.paid);
+    if ((pd >= c && c > 0) || (pd > 0 && pd < c)) active += c;
+  }
+  return clientPaid(p) - active;
+}
+/* the client's latest decision for one row */
+function decision(itemType, itemId, lineIndex) {
+  let best = null;
+  for (const a of S.approvals) {
+    if (str(a.itemType) !== itemType || str(a.itemId) !== itemId) continue;
+    const aLine = a.lineIndex == null ? null : Number(a.lineIndex);
+    const want = lineIndex == null ? null : Number(lineIndex);
+    if (aLine !== want) continue;
+    if (!best || num(a.at) >= num(best.at)) best = a;
+  }
+  return best;
+}
+
+/* ══ sign in ══ */
+$('signinForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const code = str($('code').value).toUpperCase();
+  const msg = $('signinMsg'), btn = $('btnSignin');
+  msg.className = 'msg err';
+  if (!code) { msg.textContent = 'اكتب كود المشروع'; msg.classList.add('show'); return; }
+  btn.disabled = true; btn.textContent = 'جارٍ الدخول…'; msg.classList.remove('show');
+  try {
+    await signInWithEmailAndPassword(auth, clientEmail(code), code);
+    await openClient();
+  } catch (err) {
+    const c = String(err && err.code || '');
+    let text = 'مش قادر أدخل دلوقتي، جرب تاني.';
+    if (/invalid-credential|wrong-password|user-not-found|invalid-login/i.test(c) || /EMAIL_NOT_FOUND|INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD/.test(c)) {
+      text = 'الكود ده مش متفعّل. اتأكد منه أو كلّم المكتب.';
+    } else if (/too-many-requests/i.test(c)) {
+      text = 'محاولات كتير في وقت قصير، استنى شوية وجرب تاني.';
+    } else if (/network/i.test(c)) {
+      text = 'مفيش اتصال بالإنترنت، اتأكد من الشبكة وجرب تاني.';
+    }
+    msg.textContent = text; msg.classList.add('show');
+    if (auth.currentUser) await signOut(auth).catch(()=>{});
+  } finally {
+    btn.disabled = false; btn.textContent = 'دخول';
+  }
+});
+
+$('btnOut').addEventListener('click', async () => {
+  await signOut(auth).catch(()=>{});
+  location.reload();
+});
+
+/* ══ open the project behind the signed-in account ══ */
+async function openClient() {
+  const u = auth.currentUser;
+  if (!u) return showSignin();
+  const cSnap = await getDoc(doc(db, 'clients', u.uid));
+  if (!cSnap.exists()) {
+    await signOut(auth).catch(()=>{});
+    return showSignin('دخول العميل على المشروع ده مقفول. كلّم المكتب.');
+  }
+  const c = cSnap.data() || {};
+  if (c.active === false || !str(c.projectId)) {
+    await signOut(auth).catch(()=>{});
+    return showSignin('دخول العميل على المشروع ده مقفول. كلّم المكتب.');
+  }
+  S.uid = u.uid;
+  S.projectId = str(c.projectId);
+  S.byName = str(c.name) || 'العميل';
+  await loadProject();
+  showApp();
+}
+
+async function loadProject() {
+  const snap = await getDoc(doc(db, 'projects', S.projectId));
+  if (!snap.exists()) throw new Error('project-missing');
+  S.p = snap.data() || {};
+  S.serverSetup = normalizeSetup(S.p.setup);
+  S.approvals = await loadApprovals();
+}
+
+async function loadApprovals() {
+  try {
+    const qs = await getDocs(collection(db, 'projects', S.projectId, 'approvals'));
+    const list = [];
+    qs.forEach(d => { const v = d.data() || {}; v.__id = d.id; list.push(v); });
+    return list.sort((a, b) => num(b.at) - num(a.at));
+  } catch (e) {
+    console.warn('approvals read failed', e);
+    return [];
+  }
+}
+
+const normalizeSetup = s => ({
+  a: (s && typeof s.a === 'object' && s.a) ? { ...s.a } : {},
+  tab: (s && typeof s.tab === 'string') ? s.tab : null,
+  editOpen: !!(s && s.editOpen === true),
+  editRequested: !!(s && s.editRequested === true),
+  updatedAt: (s && s.updatedAt) || null
+});
+const setupAnswered = () => Object.keys((S.serverSetup && S.serverSetup.a) || {}).length > 0;
+const setupLocked   = () => setupAnswered() && !S.serverSetup.editOpen;
+
+/* ══ views ══ */
+function showSignin(message) {
+  $('viewSignin').classList.remove('hidden');
+  $('viewApp').classList.add('hidden');
+  $('btnOut').classList.add('hidden');
+  if (message) { const m = $('signinMsg'); m.textContent = message; m.className = 'msg err show'; }
+}
+
+function showApp() {
+  $('viewSignin').classList.add('hidden');
+  $('viewApp').classList.remove('hidden');
+  $('btnOut').classList.toggle('hidden', S.demo);
+  buildTabs();
+  render();
+}
+
+function tabDefs() {
+  const p = S.p, t = [];
+  t.push({ id: 'overview', label: '🏠 نظرة عامة' });
+  t.push({ id: 'stages',   label: '🏗️ المراحل' });
+  t.push({ id: 'supplies', label: '📦 التوريدات' });
+  if (on(p, 'payments')) t.push({ id: 'payments', label: '💳 دفعاتي' });
+  if (on(p, 'gallery'))  t.push({ id: 'gallery',  label: '📷 الصور' });
+  if (on(p, 'setup'))    t.push({ id: 'choices',  label: '🧾 اختياراتي' });
+  t.push({ id: 'approvals', label: '✅ موافقاتي' });
+  return t;
+}
+
+function buildTabs() {
+  const defs = tabDefs();
+  if (!defs.some(d => d.id === S.tab)) S.tab = 'overview';
+  const box = $('tabs');
+  box.innerHTML = defs.map(d =>
+    `<button class="tab" role="tab" data-tab="${d.id}" aria-selected="${d.id === S.tab}">${esc(d.label)}</button>`
+  ).join('');
+  box.querySelectorAll('[data-tab]').forEach(b => {
+    b.addEventListener('click', () => { S.tab = b.dataset.tab; buildTabs(); render(); });
+  });
+}
+
+function render() {
+  const main = $('main');
+  if (S.demo) {
+    const b = document.createElement('div');
+    b.className = 'banner demo';
+    b.innerHTML = S.seeded
+      ? '👁️ <div><b>وضع المعاينة التجريبي</b><br>بنود وموافقات تجريبية عشان تشوف شكل الشاشات. البيانات الحقيقية مش متغيرة.</div>'
+      : '👁️ <div><b>وضع المعاينة</b><br>دي شاشة عرض للبيانات الحقيقية بدون تسجيل دخول. الموافقات والاختيارات محتاجة دخول العميل بالكود.</div>';
+    main.innerHTML = '';
+    main.appendChild(b);
+    const body = document.createElement('div');
+    main.appendChild(body);
+    renderInto(body);
+    return;
+  }
+  renderInto(main);
+}
+
+function renderInto(main) {
+  const p = S.p;
+  if (!p) { main.innerHTML = '<div class="skel"></div><div class="skel"></div>'; return; }
+  const map = {
+    overview: renderOverview, stages: renderStages, supplies: renderSupplies,
+    payments: renderPayments, gallery: renderGallery, choices: renderChoices, approvals: renderApprovals
+  };
+  (map[S.tab] || renderOverview)(main);
+}
+
+/* ── overview ── */
+function renderOverview(main) {
+  const p = S.p;
+  let pending = 0;
+  for (const type of ['finish', 'furn'])
+    for (const x of approved(p, type)) if (!decision(type, str(x.id))) pending++;
+
+  const engineer = str(p.meta && p.meta.engineerName);
+  const phone    = str(p.meta && p.meta.engineerPhone);
+
+  main.innerHTML = `
+    <div class="card">
+      <h2>مرحباً ${esc(clientName(p) || '')}</h2>
+      <div class="muted">${esc(projectName(p))}</div>
+    </div>
+    ${on(p,'engineer') && (engineer || phone) ? `
+    <div class="card">
+      <h2>🏗️ المهندس المسؤول</h2>
+      ${engineer ? `<div style="font-size:15px;font-weight:900">${esc(engineer)}</div>` : ''}
+      ${phone ? `<div style="margin-top:4px"><a href="tel:${esc(phone)}" style="font-size:14px;font-weight:800;text-decoration:none">📞 ${esc(phone)}</a></div>` : ''}
+    </div>` : ''}
+    <div class="card">
+      <h2>نسبة الإنجاز</h2>
+      <div class="row">
+        <div class="bar" style="flex:1"><i style="width:${progress(p)}%"></i></div>
+        <div class="big gold">${Math.round(progress(p))}%</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>اللي مستني موافقتك</h2>
+      <div class="muted">${pending ? `<b class="gold" style="font-size:18px">${pending}</b> بند مستني موافقتك` : 'مفيش حاجة مستنية موافقتك دلوقتي'}</div>
+      ${pending ? `<button class="btn-sm btn-out" id="goApprovals" style="margin-top:10px">افتح البنود</button>` : ''}
+    </div>
+    <div class="card">
+      <h2>ملخص</h2>
+      <div class="kv"><span class="muted">المراحل المعتمدة للعرض</span><b>${approved(p,'finish').length + approved(p,'furn').length}</b></div>
+      ${on(p,'payments') ? `<div class="kv"><span class="muted">إجمالي المدفوع</span><b class="good">${money(clientPaid(p))}</b></div>` : ''}
+    </div>`;
+
+  const go = $('goApprovals');
+  if (go) go.addEventListener('click', () => { S.tab = 'stages'; buildTabs(); render(); });
+}
+
+/* ── stages: only items he approved, with prices ── */
+function renderStages(main) {
+  const p = S.p;
+  let html = '';
+  for (const type of ['finish', 'furn']) {
+    const list = approved(p, type);
+    if (!list.length) continue;
+    html += `<h2 style="font-size:15px;margin:16px 2px 10px">${type === 'finish' ? '🪟 التشطيبات' : '🛋️ الفرش'}</h2>`;
+    for (const x of list) {
+      const id = str(x.id), cost = num(x.cost), paid = num(x.paid), rem = cost - paid;
+      const d = decision(type, id);
+      const st = rem <= 0 ? ['done','مكتمل'] : (paid > 0 ? ['wip','شغال'] : ['todo','لسه']);
+      html += `<div class="item">
+        <div class="row"><div class="nm">${esc(x.name || '—')}</div><span class="pill ${st[0]}">${st[1]}</span></div>
+        <div class="ln">التكلفة <b>${money(cost)}</b> · المدفوع <b class="good">${money(paid)}</b> · المتبقي <b class="${rem > 0 ? 'bad' : 'good'}">${money(rem)}</b></div>
+        ${x.qty ? `<div class="ln">الكمية: <b>${esc(x.qty)}</b></div>` : ''}
+        ${approvalRow(type, id, null, d)}
+      </div>`;
+    }
+  }
+  main.innerHTML = html || `<div class="empty">مفيش مراحل معتمدة للعرض لحد الآن</div>`;
+  bindApprovals(main);
+}
+
+/* ── supplies: the lines inside an approved item ── */
+function renderSupplies(main) {
+  const p = S.p;
+  let html = '';
+  for (const type of ['finish', 'furn']) {
+    for (const x of approved(p, type)) {
+      const subs = Array.isArray(x.subDetails) ? x.subDetails.filter(s => s && typeof s === 'object') : [];
+      if (!subs.length) continue;
+      html += `<h2 style="font-size:15px;margin:16px 2px 10px">${esc(x.name || '')}</h2>`;
+      subs.forEach((s, i) => {
+        const d = decision(type, str(x.id), i);
+        html += `<div class="item">
+          <div class="row"><div class="nm">${esc(s.name || '—')}</div><b class="gold">${money(s.price)}</b></div>
+          <div class="ln">${s.subType === 'labor' ? 'مصنعية' : 'مادة'}</div>
+          ${approvalRow(type, str(x.id), i, d)}
+        </div>`;
+      });
+    }
+  }
+  main.innerHTML = html || `<div class="empty">مفيش توريدات معتمدة للعرض لحد الآن</div>`;
+  bindApprovals(main);
+}
+
+function approvalRow(type, itemId, lineIndex, d) {
+  const dec = d ? str(d.decision) : '';
+  const state = dec === 'approved'
+      ? `<div class="state good">✓ أنت موافق على البند ده</div>`
+      : dec === 'rejected'
+      ? `<div class="state bad">✕ أنت رافض البند ده</div>`
+      : `<div class="state muted">مستني موافقتك</div>`;
+  const note = d && str(d.note) ? `<div class="note">ملاحظتك: ${esc(d.note)}</div>` : '';
+  const dis = S.demo ? ' disabled' : '';
+  const line = lineIndex == null ? '' : lineIndex;
+  return `<div class="approve">
+      ${state}
+      <div class="acts">
+        <button class="btn-sm btn-no" data-decide="rejected" data-type="${esc(type)}" data-item="${esc(itemId)}" data-line="${line}"${dis}>مش موافق</button>
+        <button class="btn-sm btn-yes" data-decide="approved" data-type="${esc(type)}" data-item="${esc(itemId)}" data-line="${line}"${dis}>موافق</button>
+      </div>
+      ${note}
+    </div>`;
+}
+
+function bindApprovals(main) {
+  main.querySelectorAll('[data-decide]').forEach(b => {
+    b.addEventListener('click', () => {
+      const lineRaw = b.dataset.line;
+      openDialog(b.dataset.decide, b.dataset.type, b.dataset.item, lineRaw === '' ? null : Number(lineRaw));
+    });
+  });
+}
+
+/* ── approval dialog ── */
+let dlgCtx = null;
+function openDialog(decide, itemType, itemId, lineIndex) {
+  dlgCtx = { decide, itemType, itemId, lineIndex };
+  $('dlgTitle').textContent = decide === 'approved' ? 'موافقة' : 'رفض';
+  $('dlgSub').textContent = decide === 'approved'
+    ? 'هنسجل موافقتك على البند ده. تقدر تضيف ملاحظة لو حابب.'
+    : 'هنسجل إنك مش موافق على البند ده. اكتب سبب الرفض عشان المكتب يظبطه.';
+  $('dlgOk').textContent = decide === 'approved' ? 'تأكيد الموافقة' : 'تأكيد الرفض';
+  $('dlgOk').className = 'btn-sm ' + (decide === 'approved' ? 'btn-yes' : 'btn-no');
+  $('dlgNote').value = '';
+  $('dlg').classList.add('open');
+  setTimeout(() => $('dlgNote').focus(), 60);
+}
+$('dlgCancel').addEventListener('click', () => { $('dlg').classList.remove('open'); dlgCtx = null; });
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) { $('dlg').classList.remove('open'); dlgCtx = null; } });
+$('dlgOk').addEventListener('click', async () => {
+  if (!dlgCtx) return;
+  const ctx = dlgCtx, note = str($('dlgNote').value);
+  $('dlg').classList.remove('open');
+  dlgCtx = null;
+  await submitApproval(ctx, note);
+});
+
+async function submitApproval(ctx, note) {
+  if (S.demo) { toast('الموافقات محتاجة دخول العميل بالكود', true); return; }
+  const u = auth.currentUser;
+  if (!u) { toast('الجلسة انتهت، سجّل الدخول تاني', true); return; }
+  const payload = {
+    kind: ctx.lineIndex == null ? 'stage' : 'supply',
+    itemType: ctx.itemType,
+    itemId: ctx.itemId,
+    decision: ctx.decide,
+    note: note,
+    by: u.uid,
+    byName: S.byName,
+    at: Date.now()
+  };
+  if (ctx.lineIndex != null) payload.lineIndex = Number(ctx.lineIndex);
+  try {
+    await addDoc(collection(db, 'projects', S.projectId, 'approvals'), payload);
+    toast(ctx.decide === 'approved' ? 'تم تسجيل موافقتك ✓' : 'تم تسجيل رفضك');
+    S.approvals = await loadApprovals();
+    render();
+  } catch (e) {
+    console.error(e);
+    const code = String(e && e.code || '');
+    toast(/permission-denied/i.test(code)
+      ? 'مش قادر أسجل الموافقة: الصلاحيات محتاجة تفعيل من المكتب (permission-denied)'
+      : 'مش قادر أسجل الموافقة دلوقتي، جرب تاني', true);
+  }
+}
+
+/* ── approval log ── */
+function itemLabel(itemType, itemId, lineIndex) {
+  const list = items(S.p, itemType);
+  const it = list.find(x => str(x.id) === str(itemId));
+  let label = it ? str(it.name) : str(itemId);
+  if (lineIndex != null && it) {
+    const subs = Array.isArray(it.subDetails) ? it.subDetails : [];
+    const s = subs[Number(lineIndex)];
+    if (s && str(s.name)) label += ' · ' + str(s.name);
+  }
+  return label || '—';
+}
+function fmtWhen(at) {
+  const n = num(at);
+  if (!n) return '';
+  try {
+    return new Date(n).toLocaleString('ar-EG', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  } catch (e) { return ''; }
+}
+function renderApprovals(main) {
+  const list = S.approvals.slice().sort((a, b) => num(b.at) - num(a.at));
+  if (!list.length) { main.innerHTML = `<div class="empty">لسه ماوافقتش على حاجة</div>`; return; }
+  main.innerHTML = `<h2 style="font-size:15px;margin:2px 2px 10px">موافقاتي</h2>` + list.map(a => {
+    const ok = str(a.decision) === 'approved';
+    const line = a.lineIndex == null ? null : Number(a.lineIndex);
+    return `<div class="item">
+      <div class="row">
+        <div><div class="nm">${esc(itemLabel(str(a.itemType), str(a.itemId), line))}</div>
+          <div class="ln">${esc(str(a.kind) === 'supply' ? 'توريد' : 'مرحلة')}</div></div>
+        <span class="pill ${ok ? 'appr' : 'rej'}">${ok ? '✓ موافقة' : '✕ رفض'}</span>
+      </div>
+      ${str(a.note) ? `<div class="ln" style="color:var(--text3)">ملاحظتك: ${esc(a.note)}</div>` : ''}
+      <div class="ln" style="color:var(--text3);font-size:11px">${esc(fmtWhen(a.at))}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ── payments ── */
+function renderPayments(main) {
+  const p = S.p;
+  const pays = items(p, 'payments').slice()
+    .sort((a, b) => str(b.rawDate).localeCompare(str(a.rawDate)));
+  const total = num(p.meta && p.meta.clientPaid) || pays.reduce((s, x) => s + num(x.amount), 0);
+  let html = `<div class="card">
+      <h2>حساباتي مع المكتب</h2>
+      <div class="kv"><span class="muted">إجمالي المدفوع</span><b class="good">${money(total)}</b></div>
+      ${on(p,'balance') ? `<div class="kv"><span class="muted">${clientBalance(p) >= 0 ? 'رصيد ليك' : 'رصيد مدين'}</span><b class="${clientBalance(p) >= 0 ? 'good' : 'bad'}">${money(Math.abs(clientBalance(p)))}</b></div>` : ''}
+    </div>`;
+  if (!pays.length) {
+    html += `<div class="empty">لا توجد دفعات مسجلة</div>`;
+  } else {
+    html += pays.map(x => `<div class="item">
+        <div class="row">
+          <div><div class="nm">${esc(str(x.note) || str(x.date) || 'دفعة')}</div>
+          ${x.date ? `<div class="ln">${esc(x.date)}</div>` : ''}</div>
+          <b class="good">${money(x.amount)}</b>
+        </div></div>`).join('');
+  }
+  main.innerHTML = html;
+}
+
+/* ── photos ── */
+function renderGallery(main) {
+  const g = items(S.p, 'gallery').filter(x => str(x.url));
+  if (!g.length) { main.innerHTML = `<div class="empty">لا توجد صور بعد</div>`; return; }
+  main.innerHTML = `<div class="gallery">${g.map(x =>
+    `<img loading="lazy" src="${esc(x.url)}" alt="${esc(x.name || 'صورة من المشروع')}">`).join('')}</div>`;
+  main.querySelectorAll('.gallery img').forEach(img => {
+    img.addEventListener('click', () => { $('lbImg').src = img.src; $('lb').classList.add('open'); });
+  });
+}
+$('lb').addEventListener('click', () => $('lb').classList.remove('open'));
+
+/* ── finishing choices: the site's own form, hosted, like the site does today ── */
+let frameWin = null;
+function renderChoices(main) {
+  const locked = setupLocked();
+  const requested = S.serverSetup.editRequested;
+  let banner = '';
+  if (S.serverSetup.editOpen) {
+    banner = `<div class="banner open">✓ <div><b>التعديل مفتوح لك الآن</b><br>غيّر اللي تحبه، وكل تغيير بيتحفظ لوحده.</div></div>`;
+  } else if (locked) {
+    banner = `<div class="banner lock">🔒 <div><b>اختياراتك محفوظة ومقفولة</b><br>
+      ${requested ? 'طلبك وصل للمكتب ومستني الموافقة.' : 'لو عايز تغيّرها، ابعت طلب للمكتب وهما هيفتحوا التعديل لك.'}</div>
+      ${requested ? '' : `<button class="btn-sm btn-out" id="reqEdit" style="margin-top:10px">اطلب تعديل اختياراتي</button>`}
+      </div>`;
+  } else if (!setupAnswered()) {
+    banner = `<div class="banner info">✏️ <div><b>اختار من تحت</b><br>اختياراتك بتتحفظ تلقائياً. أول ما تختار، التعديل هيتقفل لحد ما المكتب يفتحه لك.</div></div>`;
+  }
+
+  main.innerHTML = `${banner}
+    <div class="frame-wrap"><iframe id="setupFrame" src="../project-setup-choices.html" title="اختيارات التأسيس"></iframe></div>`;
+
+  const frame = $('setupFrame');
+  frameWin = frame.contentWindow;
+  window.onmessage = handleFrameMessage;
+
+  const req = $('reqEdit');
+  if (req) req.addEventListener('click', requestEditOpen);
+}
+
+function handleFrameMessage(e) {
+  if (!frameWin || e.source !== frameWin) return;
+  const m = e.data;
+  if (!m || typeof m !== 'object') return;
+
+  if (m.type === 'afifi-ready') {
+    const p = S.p;
+    frameWin.postMessage({
+      type: 'afifi-init',
+      meta: {
+        name: clientName(p),
+        unit: str(p.meta && (p.meta.unit || p.meta.name)),
+        phone: str(p.meta && (p.meta.clientPhone || p.meta.clientWhatsapp))
+      },
+      a: S.serverSetup.a || {},
+      tab: S.serverSetup.tab || null,
+      readonly: S.demo || setupLocked()
+    }, '*');
+  } else if (m.type === 'afifi-change') {
+    if (S.demo || setupLocked()) return;
+    S.serverSetup.a = (m.a && typeof m.a === 'object') ? m.a : {};
+    saveSetup();
+  } else if (m.type === 'afifi-tab') {
+    if (S.demo) return;
+    S.serverSetup.tab = str(m.tab) || null;
+    saveSetup();
+  }
+}
+
+let setupTimer = null, setupPending = false;
+function saveSetup() {
+  setupPending = true;
+  clearTimeout(setupTimer);
+  setupTimer = setTimeout(pushSetup, 700);
+}
+
+async function pushSetup() {
+  if (S.demo) return;
+  setupPending = false;
+  const u = auth.currentUser;
+  if (!u) return;
+  const body = {
+    a: S.serverSetup.a || {},
+    tab: S.serverSetup.tab || null,
+    editOpen: S.serverSetup.editOpen === true,
+    editRequested: S.serverSetup.editRequested === true,
+    updatedAt: Date.now()
+  };
+  try {
+    await updateDoc(doc(db, 'projects', S.projectId), { setup: body });
+    S.serverSetup.updatedAt = body.updatedAt;
+  } catch (e) {
+    console.error(e);
+    toast('مش قادر أحفظ الاختيارات دلوقتي، جرب تاني', true);
+  }
+}
+
+async function requestEditOpen() {
+  if (S.demo) { toast('الاختيارات محتاجة دخول العميل بالكود', true); return; }
+  S.serverSetup.editRequested = true;
+  await pushSetup();
+  toast('تم إرسال طلبك للمكتب');
+  render();
+}
+
+/* ══ demo mode: preview path only, read-only, real data, no sign-in ══ */
+const params = new URLSearchParams(location.search);
+const demoId = str(params.get('demo'));
+const isPreviewPath = /\/preview\//i.test(location.pathname);
+const API_KEY = 'AIzaSyDqtlM7O79lNRWHZoTnkN_UghNFSGbjaeA';
+const DOCS = `https://firestore.googleapis.com/v1/projects/mafifi-innovations/databases/(default)/documents`;
+
+function decodeValue(v) {
+  if (!v || typeof v !== 'object') return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('nullValue' in v) return null;
+  if ('timestampValue' in v) return v.timestampValue;
+  if ('mapValue' in v) { const o = {}; for (const [k, x] of Object.entries(v.mapValue.fields || {})) o[k] = decodeValue(x); return o; }
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(decodeValue);
+  return null;
+}
+
+async function startDemo() {
+  const res = await fetch(`${DOCS}/projects/${encodeURIComponent(demoId)}?key=${API_KEY}`);
+  if (!res.ok) throw new Error('demo-read-' + res.status);
+  const j = await res.json();
+  const p = {};
+  for (const [k, v] of Object.entries(j.fields || {})) p[k] = decodeValue(v);
+  S.p = p;
+  S.projectId = demoId;
+  S.serverSetup = normalizeSetup(p.setup);
+  S.demo = true;
+  S.seeded = !!params.get('seed');
+  if (S.seeded) {
+    const f = items(p, 'finish'), u = items(p, 'furn');
+    [...f.slice(0, 3), ...u.slice(0, 2)].forEach(x => { x.clientApproved = true; });
+    const withSubs = [...f, ...u].find(x => x.clientApproved === true && (x.subDetails || []).length);
+    const now = Date.now();
+    S.approvals = [
+      f[0] ? { kind: 'stage', itemType: 'finish', itemId: str(f[0].id), decision: 'approved', note: '', at: now - 3600e3 } : null,
+      withSubs ? {
+        kind: 'supply', itemType: f.includes(withSubs) ? 'finish' : 'furn', itemId: str(withSubs.id),
+        lineIndex: 0, decision: 'rejected', note: 'السعر أعلى من اللي اتكلمنا فيه', at: now - 600e3
+      } : null
+    ].filter(Boolean);
+  } else {
+    S.approvals = [];
+  }
+  const t0 = str(params.get('tab'));
+  if (t0 && tabDefs().some(d => d.id === t0)) S.tab = t0;
+  showApp();
+}
+
+/* ══ boot ══ */
+if (demoId && isPreviewPath) {
+  startDemo().catch(e => {
+    console.error(e);
+    showSignin('وضع المعاينة: مش قادر أقرا المشروع (' + esc(e.message) + ')');
+  });
+} else {
+  onAuthStateChanged(auth, async u => {
+    if (!u) return showSignin();
+    try { await openClient(); }
+    catch (e) { console.error(e); showSignin('مش قادر أفتح المشروع، جرب تاني أو كلّم المكتب.'); }
+  });
+}
+</script>
+</body>
+</html>
