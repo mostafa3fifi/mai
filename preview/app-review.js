@@ -521,6 +521,8 @@ window.forgetDevice = forgetDevice;
 // ADMIN DASHBOARD — PROJECTS LIST
 // ══════════════════════════════════════
 // زيارات المشاريع: سجل مشترك في audit_log بنفس شكل التطبيق
+// عدد أيام نافذة "الزيارات المتكررة" — غيّر الرقم ده بس لو عايز مدة تانية
+const REPEAT_WINDOW_DAYS = 30;
 async function fetchRecentRepeatProjects(projects, limit){
   limit = limit || 3;
   try{
@@ -529,9 +531,12 @@ async function fetchRecentRepeatProjects(projects, limit){
     const q = fb.query(fb.collection(fb.db,'audit_log'), fb.where('action','==','project_open'));
     const snap = await fb.getDocs(q);
     const byId = new Map();
+    const cutoff = Date.now() - (REPEAT_WINDOW_DAYS * 24 * 60 * 60 * 1000);
     snap.docs.forEach(d => {
       const v = d.data() || {};
       if(v.action !== 'project_open') return;
+      const at = Number(v.at) || 0;
+      if(!at || at < cutoff) return; // برّه آخر ٣٠ يوم
       const id = v.projectId;
       if(!id) return;
       const cur = byId.get(id) || {n:0, last:0};
@@ -622,7 +627,7 @@ async function showAdminDashboard() {
   const recent = await fetchRecentRepeatProjects(projects, 3);
   const recentHtml = recent.length ? `
     <div style="margin:0 0 18px;">
-      <div style="font-size:13px;font-weight:900;color:var(--gold);margin-bottom:8px;">🔁 آخر ٣ مشاريع بزيارات متكررة</div>
+      <div style="font-size:13px;font-weight:900;color:var(--gold);margin-bottom:8px;">🔁 آخر ٣ مشاريع بزيارات متكررة · آخر ٣٠ يوم</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         ${recent.map(x => `
           <button onclick="openAdminProject('${x.p.id}', window._allProjects.find(q=>q.id==='${x.p.id}'))"
