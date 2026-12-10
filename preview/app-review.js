@@ -1409,10 +1409,10 @@ function renderAccountsTab(body) {
   let finishTotal=0, finishPaid=0, finishCompleted=0, finishPartial=0, finishPending=0;
   let finishCompletedCost=0, finishPartialCost=0, finishPendingCost=0, finishSupplyExec=0;
   finish.forEach((x,i) => {
-    const cost=getItemTotalCost('finish', x, i); const paid=x.paid||0;
-    finishTotal+=cost; finishPaid+=paid;
-    if(paid>=cost && cost>0){ finishCompleted++; finishCompletedCost+=cost; if(x.clientSupply) finishSupplyExec+=cost; }
-    else if(paid>0){ finishPartial++; finishPartialCost+=cost; if(x.clientSupply) finishSupplyExec+=cost; }
+    const cost=getItemTotalCost('finish', x, i), lt=getItemLineTotal('finish', x, i), sv=getClientSupplyValue(x); const paid=x.paid||0;
+    finishTotal+=lt; finishPaid+=paid;
+    if(paid>=cost && cost>0){ finishCompleted++; finishCompletedCost+=lt; finishSupplyExec+= x.clientSupply ? cost : sv; }
+    else if(paid>0){ finishPartial++; finishPartialCost+=lt; finishSupplyExec+= x.clientSupply ? cost : sv; }
     else { finishPending++; finishPendingCost+=cost; }
   });
   const finishRemaining = finishTotal - finishPaid;
@@ -1421,10 +1421,10 @@ function renderAccountsTab(body) {
   let furnTotal=0, furnPaid=0, furnCompleted=0, furnPartial=0, furnPending=0;
   let furnCompletedCost=0, furnPartialCost=0, furnPendingCost=0, furnSupplyExec=0;
   furn.forEach((x,i) => {
-    const cost=getItemTotalCost('furn', x, i); const paid=x.paid||0;
-    furnTotal+=cost; furnPaid+=paid;
-    if(paid>=cost && cost>0){ furnCompleted++; furnCompletedCost+=cost; if(x.clientSupply) furnSupplyExec+=cost; }
-    else if(paid>0){ furnPartial++; furnPartialCost+=cost; if(x.clientSupply) furnSupplyExec+=cost; }
+    const cost=getItemTotalCost('furn', x, i), lt=getItemLineTotal('furn', x, i), sv=getClientSupplyValue(x); const paid=x.paid||0;
+    furnTotal+=lt; furnPaid+=paid;
+    if(paid>=cost && cost>0){ furnCompleted++; furnCompletedCost+=lt; furnSupplyExec+= x.clientSupply ? cost : sv; }
+    else if(paid>0){ furnPartial++; furnPartialCost+=lt; furnSupplyExec+= x.clientSupply ? cost : sv; }
     else { furnPending++; furnPendingCost+=cost; }
   });
   const furnRemaining = furnTotal - furnPaid;
@@ -1776,18 +1776,18 @@ window.sendWhatsappReport = function() {
   const furn   = p.furn   || [];
   let finishTotal=0, finishCompletedCost=0, finishPartialCost=0, finishPendingCost=0;
   finish.forEach((x,i) => {
-    const cost=getItemTotalCost('finish', x, i); const paid=x.paid||0;
-    finishTotal+=cost;
-    if(paid>=cost && cost>0) finishCompletedCost+=cost;
-    else if(paid>0) finishPartialCost+=cost;
+    const cost=getItemTotalCost('finish', x, i), lt=getItemLineTotal('finish', x, i); const paid=x.paid||0;
+    finishTotal+=lt;
+    if(paid>=cost && cost>0) finishCompletedCost+=lt;
+    else if(paid>0) finishPartialCost+=lt;
     else finishPendingCost+=cost;
   });
   let furnTotal=0, furnCompletedCost=0, furnPartialCost=0, furnPendingCost=0;
   furn.forEach((x,i) => {
-    const cost=getItemTotalCost('furn', x, i); const paid=x.paid||0;
-    furnTotal+=cost;
-    if(paid>=cost && cost>0) furnCompletedCost+=cost;
-    else if(paid>0) furnPartialCost+=cost;
+    const cost=getItemTotalCost('furn', x, i), lt=getItemLineTotal('furn', x, i); const paid=x.paid||0;
+    furnTotal+=lt;
+    if(paid>=cost && cost>0) furnCompletedCost+=lt;
+    else if(paid>0) furnPartialCost+=lt;
     else furnPendingCost+=cost;
   });
   const totalCost = finishTotal + furnTotal;
@@ -1844,8 +1844,8 @@ function renderOverviewTab(body) {
   const furnArr = Array.isArray(p.furn) ? p.furn : [];
   const paymentsArr = Array.isArray(p.payments) ? p.payments : [];
   let totalCost=0, totalPaid=0;
-  finishArr.forEach((x,i)=>{ totalCost += getItemTotalCost('finish',x,i); totalPaid += Number(x.paid)||0; });
-  furnArr.forEach((x,i)=>{ totalCost += getItemTotalCost('furn',x,i); totalPaid += Number(x.paid)||0; });
+  finishArr.forEach((x,i)=>{ totalCost += getItemLineTotal('finish',x,i); totalPaid += Number(x.paid)||0; });
+  furnArr.forEach((x,i)=>{ totalCost += getItemLineTotal('furn',x,i); totalPaid += Number(x.paid)||0; });
   const pct = p.meta?.progress || 0;
   const clientPaid = p.meta?.clientPaid || 0;
   const tv = p.meta?.totalValue || 0;
@@ -1853,16 +1853,16 @@ function renderOverviewTab(body) {
   // رصيد العميل = Client Payments - (البنود المكتملة + البنود قيد التنفيذ)
   let completedCost = 0, inProgressCost = 0;
   finishArr.forEach((x,i) => {
-    const cost = getItemTotalCost('finish', x, i);
+    const cost = getItemTotalCost('finish', x, i), lt = getItemLineTotal('finish', x, i);
     const paid = Number(x.paid) || 0;
-    if(paid >= cost && cost > 0) completedCost += cost;
-    else if(paid > 0) inProgressCost += cost;
+    if(paid >= cost && cost > 0) completedCost += lt;
+    else if(paid > 0) inProgressCost += lt;
   });
   furnArr.forEach((x,i) => {
-    const cost = getItemTotalCost('furn', x, i);
+    const cost = getItemTotalCost('furn', x, i), lt = getItemLineTotal('furn', x, i);
     const paid = Number(x.paid) || 0;
-    if(paid >= cost && cost > 0) completedCost += cost;
-    else if(paid > 0) inProgressCost += cost;
+    if(paid >= cost && cost > 0) completedCost += lt;
+    else if(paid > 0) inProgressCost += lt;
   });
   const activeBndsCost = completedCost + inProgressCost;
   const clientBalance = clientPaid - (activeBndsCost - clientSupplyActiveCost(p));
@@ -1959,8 +1959,8 @@ function renderOverviewTab(body) {
       const furnSupRate   = parseFloat(p.meta?.furnSupRate   ?? 0.10);
       let finishActiveCost2=0, furnActiveCost2=0, finishPendingCost2=0, furnPendingCost2=0;
       const finishPendingItems = [], furnPendingItems = [];
-      finishArr.forEach((x,i)=>{const c=getItemTotalCost('finish',x,i),pd=Number(x.paid)||0;if(pd>=c&&c>0)finishActiveCost2+=c;else if(pd>0)finishActiveCost2+=c;else{finishPendingCost2+=c;finishPendingItems.push({...x,cost:c});}});
-      furnArr.forEach((x,i)=>{const c=getItemTotalCost('furn',x,i),pd=Number(x.paid)||0;if(pd>=c&&c>0)furnActiveCost2+=c;else if(pd>0)furnActiveCost2+=c;else{furnPendingCost2+=c;furnPendingItems.push({...x,cost:c});}});
+      finishArr.forEach((x,i)=>{const c=getItemTotalCost('finish',x,i),lt=getItemLineTotal('finish',x,i),pd=Number(x.paid)||0;if(pd>=c&&c>0)finishActiveCost2+=lt;else if(pd>0)finishActiveCost2+=lt;else{finishPendingCost2+=c;finishPendingItems.push({...x,cost:c});}});
+      furnArr.forEach((x,i)=>{const c=getItemTotalCost('furn',x,i),lt=getItemLineTotal('furn',x,i),pd=Number(x.paid)||0;if(pd>=c&&c>0)furnActiveCost2+=lt;else if(pd>0)furnActiveCost2+=lt;else{furnPendingCost2+=c;furnPendingItems.push({...x,cost:c});}});
       const totalSupCur2 = finishActiveCost2*finishSupRate + furnActiveCost2*furnSupRate;
       const supCollected2 = p.meta?.supCollected||0;
       const supRemaining2 = Math.max(totalSupCur2 - supCollected2, 0);
@@ -2043,16 +2043,16 @@ function summaryTable(data, isAdmin, type) {
     return (paid >= cost && cost > 0) || (paid > 0 && paid < cost);
   });
   let totalClientCost = 0;
-  clientData.forEach(x => { totalClientCost += getItemTotalCost(type, x, data.indexOf(x)); });
+  clientData.forEach(x => { totalClientCost += getItemLineTotal(type, x, data.indexOf(x)); });
   const profitRate = type === 'finish' ? 0.20 : 0.10;
   const supervisionAmt = totalClientCost * profitRate;
   const rows = clientData.map(x => {
-    const rowCost = getItemTotalCost(type, x, data.indexOf(x));
-    const rem = rowCost-(Number(x.paid)||0);
+    const rowOwn = getItemTotalCost(type, x, data.indexOf(x)), rowSv = getClientSupplyValue(x), rowCost = rowOwn + rowSv;
+    const rem = rowOwn-(Number(x.paid)||0);
     const badge = rem<=0 ? '<span class="badge badge-done">مكتمل</span>' : x.paid>0 ? '<span class="badge badge-partial">جزئي</span>' : '<span class="badge badge-pending">معلق</span>';
     return isAdmin
-      ? `<tr><td>${x.name}</td><td>${fmt(rowCost)}</td><td>${fmt(x.paid)}</td><td style="color:${rem>0?'#dc2626':'#059669'}">${fmt(rem)}</td><td>${badge}</td></tr>`
-      : `<tr><td>${x.name}</td><td style="color:var(--gold);font-weight:700;">${fmt(rowCost)}</td><td>${badge}</td></tr>`;
+      ? `<tr><td>${x.name}</td><td>${fmt(rowCost)}${rowSv?`<div style="font-size:10px;font-weight:700;color:var(--text3);">منها توريد عميل ${fmt(rowSv)}</div>`:''}</td><td>${fmt(x.paid)}</td><td style="color:${rem>0?'#dc2626':'#059669'}">${fmt(rem)}</td><td>${badge}</td></tr>`
+      : `<tr><td>${x.name}</td><td style="color:var(--gold);font-weight:700;">${fmt(rowCost)}${rowSv?`<div style="font-size:10px;font-weight:700;color:var(--text3);">منها توريد عميل ${fmt(rowSv)}</div>`:''}</td><td>${badge}</td></tr>`;
   }).join('');
   const totalRow = !isAdmin && clientData.length ? `
     <tr style="background:var(--cream2);font-weight:700;"><td>إجمالي السعر</td><td style="color:var(--gold);">${fmt(totalClientCost)}</td><td>—</td></tr>
@@ -2216,12 +2216,12 @@ function renderItemsTab(body, type) {
   let tableHtml = '';
   if(isAdmin) {
     const profitRate = type === 'finish' ? 0.20 : 0.10;
-    let totalMaterials = 0, totalLabor = 0, totalCostAll = 0;
+    let totalMaterials = 0, totalLabor = 0, totalCostAll = 0, totalSupply = 0;
     data.forEach((x,i) => {
       const bd = getItemCostBreakdown(type, x, i);
       totalMaterials += bd.manual ? 0 : bd.materials;
       totalLabor     += bd.manual ? 0 : bd.labor;
-      totalCostAll   += bd.total;
+      totalCostAll   += bd.lineTotal; totalSupply += bd.supply;
     });
     const profitAmt = totalCostAll * profitRate;
     const profitLabel = type==='finish' ? 'ربح 20%' : 'ربح 10%';
@@ -2230,7 +2230,7 @@ function renderItemsTab(body, type) {
       const bd = getItemCostBreakdown(type, x, i);
       const paidTotal = itemPaidTotal(x);
       const rem = bd.total - paidTotal;
-      const profit = bd.total * profitRate;
+      const profit = bd.lineTotal * profitRate;
       const isManual = bd.manual;
       const modeColor = isManual ? '#7c3aed' : '#059669';
       const modeBg    = isManual ? 'rgba(124,58,237,0.1)' : 'rgba(5,150,105,0.1)';
@@ -2244,14 +2244,16 @@ function renderItemsTab(body, type) {
              onchange="renderItemsTab(document.getElementById('dashBody'),'${type}')"
              style="width:100%;">
            <div style="font-size:10px;margin-top:3px;color:#7c3aed;font-weight:700;">الطاقم لا يُضاف</div>
-           <div style="font-size:11px;color:var(--gold);font-weight:900;border-top:1px dashed var(--cream3);padding-top:2px;margin-top:2px;">=${fmt(bd.total)}</div>`
+${bd.supply ? `<div style="font-size:10px;color:#b45309;font-weight:700;margin-top:3px;">🤝 توريد عميل ${fmt(bd.supply)}</div>` : ''}
+           <div style="font-size:11px;color:var(--gold);font-weight:900;border-top:1px dashed var(--cream3);padding-top:2px;margin-top:2px;">=${fmt(bd.lineTotal)}</div>`
         : `<div style="font-size:10px;color:var(--text3);font-weight:700;margin-bottom:2px;">خامات</div>
            <input type="number" value="${x.cost||0}"
              oninput="updItem('${type}','${x.id}','cost',this.value)"
              onchange="renderItemsTab(document.getElementById('dashBody'),'${type}')"
              style="width:100%;">
            ${bd.labor ? `<div style="font-size:10px;color:#059669;font-weight:700;margin-top:3px;">+مصنعية ${fmt(bd.labor)}</div>` : ''}
-           <div style="font-size:11px;color:var(--gold);font-weight:900;border-top:1px dashed var(--cream3);padding-top:2px;margin-top:2px;">=${fmt(bd.total)}</div>`;
+${bd.supply ? `<div style="font-size:10px;color:#b45309;font-weight:700;margin-top:3px;">🤝 توريد عميل ${fmt(bd.supply)}</div>` : ''}
+           <div style="font-size:11px;color:var(--gold);font-weight:900;border-top:1px dashed var(--cream3);padding-top:2px;margin-top:2px;">=${fmt(bd.lineTotal)}</div>`;
 
       return `
         <!-- ── كارد الموبايل (كولابسابل) ── -->
@@ -2269,7 +2271,7 @@ function renderItemsTab(body, type) {
             </div>
             <!-- التكلفة والمتبقي -->
             <div style="text-align:left;flex-shrink:0;" onclick="event.stopPropagation()">
-              <div style="font-size:14px;font-weight:900;color:var(--gold);">${fmt(bd.total)}</div>
+              <div style="font-size:14px;font-weight:900;color:var(--gold);">${fmt(bd.lineTotal)}</div>
               <div style="font-size:10px;font-weight:700;color:${rem>0?'#dc2626':'#059669'};">${rem>0?'↓ '+fmt(rem):'✓ مكتمل'}</div>
             </div>
             <!-- زرار حذف سريع -->
@@ -2316,7 +2318,8 @@ function renderItemsTab(body, type) {
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
               <div style="background:${rem>0?'rgba(220,38,38,0.06)':'rgba(5,150,105,0.06)'};border-radius:8px;padding:8px 10px;border:1px solid ${rem>0?'rgba(220,38,38,0.15)':'rgba(5,150,105,0.15)'};">
                 <div style="font-size:10px;color:var(--text3);margin-bottom:2px;">الإجمالي</div>
-                <div style="font-size:13px;font-weight:900;color:var(--gold);">${fmt(bd.total)}</div>
+                <div style="font-size:13px;font-weight:900;color:var(--gold);">${fmt(bd.lineTotal)}</div>
+                ${bd.supply ? `<div style="font-size:10px;font-weight:700;color:#b45309;">🤝 توريد عميل ${fmt(bd.supply)}</div>` : ''}
                 <div style="font-size:10px;font-weight:700;color:${rem>0?'#dc2626':'#059669'};">${rem>0?'↓ متبقي '+fmt(rem):'✓ مكتمل'}</div>
               </div>
               <div style="background:rgba(201,168,76,0.06);border-radius:8px;padding:8px 10px;border:1px solid rgba(201,168,76,0.15);">
@@ -2387,7 +2390,7 @@ function renderItemsTab(body, type) {
               background:#fff;color:var(--text2);border:1px solid var(--cream3);">💳 دفعات (${itemPayments(x).length})</button>
           </td>
           <td style="color:${rem>0?'#dc2626':'#059669'};font-size:13px;font-weight:700;">
-            ${fmt(bd.total)}<br>
+            ${fmt(bd.lineTotal)}${bd.supply ? `<div style="font-size:10px;font-weight:700;color:#b45309;">🤝 توريد عميل ${fmt(bd.supply)}</div>` : ''}<br>
             <span style="font-size:11px;">${rem>0?'↓ '+fmt(rem):'✓'}</span>
           </td>
           <td style="color:var(--gold);font-size:12px;font-weight:700;">${fmt(profit)}</td>
@@ -2426,6 +2429,7 @@ function renderItemsTab(body, type) {
           <div style="display:flex;gap:16px;flex-wrap:wrap;">
             <span style="font-size:12px;color:var(--text3);">خامات: <strong style="color:var(--text);">${fmt(totalMaterials)}</strong></span>
             <span style="font-size:12px;color:#059669;">+ مصنعية: <strong>${fmt(totalLabor)}</strong></span>
+            ${totalSupply ? `<span style="font-size:12px;color:#b45309;">+ توريد عميل: <strong>${fmt(totalSupply)}</strong></span>` : ''}
             <span style="font-size:13px;font-weight:900;">= <strong style="color:var(--gold);">${fmt(totalCostAll)}</strong></span>
           </div>
           <span style="font-size:13px;font-weight:700;color:var(--gold);">ربح ${type==='finish'?'20':'10'}%: <strong>${fmt(profitAmt)}</strong></span>
@@ -2433,7 +2437,7 @@ function renderItemsTab(body, type) {
       </div>`;  } else if(isEngineer) {
     // للمهندس: يرى الكل بدون نسبة المكتب والأرباح
     let totalItemsCost = 0;
-    data.forEach((x,i) => { totalItemsCost += getItemTotalCost(type, x, i); });
+    data.forEach((x,i) => { totalItemsCost += getItemLineTotal(type, x, i); });
     const rows = data.map((x,i) => {
       const totalCost = getItemTotalCost(type, x, i);
       const rem = totalCost-(x.paid||0);
@@ -2460,16 +2464,16 @@ function renderItemsTab(body, type) {
       return (paid >= cost && cost > 0) || (paid > 0 && paid < cost);
     });
     let clientTotalCost = 0;
-    clientData.forEach((x,i) => { clientTotalCost += getItemTotalCost(type, x, data.indexOf(x)); });
+    clientData.forEach((x,i) => { clientTotalCost += getItemLineTotal(type, x, data.indexOf(x)); });
     const profitRate = type === 'finish' ? 0.20 : 0.10;
     const supervisionAmt = clientTotalCost * profitRate;
     const profitLabel = type === 'finish' ? 'نسبة إشراف وتنفيذ 20%' : 'نسبة إشراف وتنفيذ 10%';
     const rows = clientData.map(x => {
       const dataIdx = data.indexOf(x);
-      const totalCost = getItemTotalCost(type, x, dataIdx);
-      const rem = totalCost-(x.paid||0);
+      const ownCost = getItemTotalCost(type, x, dataIdx), rowSv = getClientSupplyValue(x), totalCost = ownCost + rowSv;
+      const rem = ownCost-(x.paid||0);
       const badge = rem<=0 ? '<span class="badge badge-done">مكتمل</span>' : x.paid>0 ? '<span class="badge badge-partial">جزئي</span>' : '<span class="badge badge-pending">معلق</span>';
-      return `<tr><td>${x.name}</td><td style="color:var(--gold);font-weight:700;">${fmt(totalCost)}</td><td>${badge}</td></tr>`;
+      return `<tr><td>${x.name}</td><td style="color:var(--gold);font-weight:700;">${fmt(totalCost)}${rowSv?`<div style="font-size:10px;font-weight:700;color:var(--text3);">منها توريد عميل ${fmt(rowSv)}</div>`:''}</td><td>${badge}</td></tr>`;
     }).join('');
     tableHtml = `
       <table class="d-table"><tr><th>البند</th><th>السعر</th><th>الحالة</th></tr>${rows||'<tr><td colspan="3" style="color:var(--text3);padding:20px;">لا توجد بنود منفذة بعد</td></tr>'}
@@ -2563,9 +2567,13 @@ window.openItemDetailsModal = function(type, id) {
         <!-- خامات -->
         <div class="details-section-label" style="color:#059669;">🧱 الخامات</div>
         <label style="display:flex;align-items:flex-start;gap:9px;margin:0 0 12px;padding:9px 11px;background:rgba(201,168,76,0.09);border:1px solid rgba(201,168,76,0.3);border-radius:9px;cursor:pointer;">
-          <input type="checkbox" id="detailsClientSupply" ${item.clientSupply?'checked':''} style="width:17px;height:17px;margin-top:1px;accent-color:var(--gold);cursor:pointer;flex-shrink:0;">
+          <input type="checkbox" id="detailsClientSupply" ${item.clientSupply?'checked':''} onchange="document.getElementById('detailsCsvWrap').style.display=this.checked?'none':''" style="width:17px;height:17px;margin-top:1px;accent-color:var(--gold);cursor:pointer;flex-shrink:0;">
           <span style="font-size:12.5px;font-weight:700;color:var(--text2);line-height:1.6;">🤝 توريد العميل — القيمة مش بتتخصم من رصيد العميل، وبتتحسب في النسبة زي ما هي</span>
         </label>
+        <div id="detailsCsvWrap" style="margin:0 0 12px;${item.clientSupply?'display:none;':''}">
+          <div style="font-size:11px;color:var(--text3);font-weight:700;padding:0 4px;margin-bottom:4px;">🤝 قيمة توريد العميل (ج) — بتتضاف لإجمالي البند وبتظهر تحته، ومش بتتخصم من الرصيد</div>
+          <input type="number" min="0" inputmode="decimal" id="detailsClientSupplyValue" value="${Number(item.clientSupplyValue)||''}" placeholder="0" style="width:100%;">
+        </div>
         <div style="display:grid;grid-template-columns:1fr 100px 36px;gap:8px;margin-bottom:4px;">
           <div style="font-size:11px;color:var(--text3);font-weight:700;padding:0 4px;">الاسم</div>
           <div style="font-size:11px;color:var(--text3);font-weight:700;text-align:center;">السعر (ج)</div>
@@ -2643,6 +2651,8 @@ window.openItemDetailsModal = function(type, id) {
     item2.subDetails = subs;
     item2.subDetailsApply = apply;
     item2.clientSupply = !!(overlay.querySelector('#detailsClientSupply')?.checked);
+    { const csv = Math.max(0, Number(overlay.querySelector('#detailsClientSupplyValue')?.value) || 0);
+      if(csv > 0) item2.clientSupplyValue = csv; else delete item2.clientSupplyValue; }
     // لو مفعّل: نحدّث سعر البند بالإجمالي الكلي
     if(apply && subs.length > 0) {
       const grandTotal = getGrandTotal();
@@ -7633,17 +7643,17 @@ function openReport(type) {
   let finishCompletedCost=0, finishPartialCost=0, finishPendingCost=0;
   let furnCompletedCost=0, furnPartialCost=0, furnPendingCost=0;
   (p.finish||[]).forEach((x,i)=>{
-    const cost=getItemTotalCost('finish', x, i), paid=x.paid||0;
-    finishTotal+=cost; finishPaid+=paid;
-    if(paid>=cost&&cost>0) finishCompletedCost+=cost;
-    else if(paid>0) finishPartialCost+=cost;
+    const cost=getItemTotalCost('finish', x, i), lt=getItemLineTotal('finish', x, i), paid=x.paid||0;
+    finishTotal+=lt; finishPaid+=paid;
+    if(paid>=cost&&cost>0) finishCompletedCost+=lt;
+    else if(paid>0) finishPartialCost+=lt;
     else finishPendingCost+=cost;
   });
   (p.furn||[]).forEach((x,i)=>{
-    const cost=getItemTotalCost('furn', x, i), paid=x.paid||0;
-    furnTotal+=cost; furnPaid+=paid;
-    if(paid>=cost&&cost>0) furnCompletedCost+=cost;
-    else if(paid>0) furnPartialCost+=cost;
+    const cost=getItemTotalCost('furn', x, i), lt=getItemLineTotal('furn', x, i), paid=x.paid||0;
+    furnTotal+=lt; furnPaid+=paid;
+    if(paid>=cost&&cost>0) furnCompletedCost+=lt;
+    else if(paid>0) furnPartialCost+=lt;
     else furnPendingCost+=cost;
   });
   const totalCost = finishTotal + furnTotal;
@@ -7680,10 +7690,10 @@ function openReport(type) {
       if(!filtered.length) return '<tr><td colspan="3" style="text-align:center;color:var(--text3);padding:12px;">لا توجد بنود</td></tr>';
       return filtered.map(x=>{
         const dataIdx = arr.indexOf(x);
-        const rowCost = getItemTotalCost(itemType, x, dataIdx);
-        const rem=rowCost-(x.paid||0);
+        const rowOwn = getItemTotalCost(itemType, x, dataIdx), rowSv = getClientSupplyValue(x), rowCost = rowOwn + rowSv;
+        const rem=rowOwn-(x.paid||0);
         const status=rem<=0?'✅ مكتمل':x.paid>0?'🔄 جزئي':'⏳ معلق';
-        return `<tr><td>${x.name||'—'}</td><td style="color:var(--gold);font-weight:700;">${fmt(rowCost)}</td><td style="color:${rem<=0?'#059669':x.paid>0?'#d97706':'#dc2626'};font-weight:700;">${status}</td></tr>`;
+        return `<tr><td>${x.name||'—'}</td><td style="color:var(--gold);font-weight:700;">${fmt(rowCost)}${rowSv?`<div style="font-size:10px;color:#6b7280;">منها توريد عميل ${fmt(rowSv)}</div>`:''}</td><td style="color:${rem<=0?'#059669':x.paid>0?'#d97706':'#dc2626'};font-weight:700;">${status}</td></tr>`;
       }).join('');
     };
 
@@ -7758,10 +7768,10 @@ function openReport(type) {
   const buildOfficeRows = (arr, itemType) => {
     if(!arr.length) return '<tr><td colspan="4" style="text-align:center;color:var(--text3);padding:12px;">لا توجد بنود</td></tr>';
     return arr.map((x,i)=>{
-      const rowCost = getItemTotalCost(itemType, x, i);
-      const rem=rowCost-(x.paid||0);
+      const rowOwn = getItemTotalCost(itemType, x, i), rowSv = getClientSupplyValue(x), rowCost = rowOwn + rowSv;
+      const rem=rowOwn-(x.paid||0);
       const status=rem<=0?'✅ مكتمل':x.paid>0?'🔄 جزئي':'⏳ معلق';
-      return `<tr><td>${x.name||'—'}</td><td>${fmt(rowCost)}</td><td style="color:#059669;">${fmt(x.paid||0)}</td><td style="color:${rem>0?'#dc2626':'#059669'};font-weight:700;">${fmt(rem)} — ${status}</td></tr>`;
+      return `<tr><td>${x.name||'—'}</td><td>${fmt(rowCost)}${rowSv?`<div style="font-size:10px;color:#6b7280;">منها توريد عميل ${fmt(rowSv)}</div>`:''}</td><td style="color:#059669;">${fmt(x.paid||0)}</td><td style="color:${rem>0?'#dc2626':'#059669'};font-weight:700;">${fmt(rem)} — ${status}</td></tr>`;
     }).join('');
   };
 
@@ -7880,14 +7890,14 @@ function openWeeklyReport() {
   });
 
   let finishTotal=0,furnTotal=0,finishPaid2=0,furnPaid2=0;
-  (p.finish||[]).forEach((x,i)=>{finishTotal+=getItemTotalCost('finish',x,i);finishPaid2+=x.paid||0;});
-  (p.furn||[]).forEach((x,i)=>{furnTotal+=getItemTotalCost('furn',x,i);furnPaid2+=x.paid||0;});
+  (p.finish||[]).forEach((x,i)=>{finishTotal+=getItemLineTotal('finish',x,i);finishPaid2+=x.paid||0;});
+  (p.furn||[]).forEach((x,i)=>{furnTotal+=getItemLineTotal('furn',x,i);furnPaid2+=x.paid||0;});
   const totalCost=finishTotal+furnTotal, totalPaid=finishPaid2+furnPaid2;
 
   const projFinishRate=parseFloat(p.meta?.finishSupRate??0.20);
   const projFurnRate=parseFloat(p.meta?.furnSupRate??0.10);
-  const finishAct=(finishComp.reduce((s,x)=>s+getItemTotalCost('finish',x,(p.finish||[]).indexOf(x)),0))+(finishPart.reduce((s,x)=>s+getItemTotalCost('finish',x,(p.finish||[]).indexOf(x)),0));
-  const furnAct=(furnComp.reduce((s,x)=>s+getItemTotalCost('furn',x,(p.furn||[]).indexOf(x)),0))+(furnPart.reduce((s,x)=>s+getItemTotalCost('furn',x,(p.furn||[]).indexOf(x)),0));
+  const finishAct=(finishComp.reduce((s,x)=>s+getItemLineTotal('finish',x,(p.finish||[]).indexOf(x)),0))+(finishPart.reduce((s,x)=>s+getItemLineTotal('finish',x,(p.finish||[]).indexOf(x)),0));
+  const furnAct=(furnComp.reduce((s,x)=>s+getItemLineTotal('furn',x,(p.furn||[]).indexOf(x)),0))+(furnPart.reduce((s,x)=>s+getItemLineTotal('furn',x,(p.furn||[]).indexOf(x)),0));
   const totalSup=finishAct*projFinishRate+furnAct*projFurnRate;
   const supColl=p.meta?.supCollected||0;
   const supRem=Math.max(totalSup-supColl,0);
@@ -8268,9 +8278,9 @@ function clientSupplyActiveCost(p){
   let sum = 0;
   [['finish', p.finish||[]], ['furn', p.furn||[]]].forEach(pair => {
     pair[1].forEach((x,i) => {
-      if(!x || !x.clientSupply) return;
+      if(!x) return;
       const c = getItemTotalCost(pair[0], x, i), pd = Number(x.paid)||0;
-      if((pd >= c && c > 0) || (pd > 0 && pd < c)) sum += c;
+      if((pd >= c && c > 0) || (pd > 0 && pd < c)) sum += x.clientSupply ? c : getClientSupplyValue(x);
     });
   });
   return sum;
@@ -8904,6 +8914,15 @@ function getLinkedCrewLabor(type, item, index) {
   }, 0);
 }
 
+/* توريد العميل (clientSupplyValue): قيمة بتتضاف لإجمالي البند وللمنفذ وللنسبة، مش بتتخصم من رصيد العميل،
+   ومش مستحقة لأي مورد. لو البند متعلّم توريد عميل كامل، القيمة الإضافية بتتجاهل. */
+function getClientSupplyValue(item) {
+  return (item && !item.clientSupply) ? Math.max(0, Number(item.clientSupplyValue) || 0) : 0;
+}
+/* إجمالي البند = الخامات + المصنعية + توريد العميل */
+function getItemLineTotal(type, item, index) {
+  return getItemTotalCost(type, item, index) + getClientSupplyValue(item);
+}
 function getItemTotalCost(type, item, index) {
   if(isItemManual(item)) return Number(item?.cost)||0;
   return (Number(item?.cost)||0) + getLinkedCrewLabor(type, item, index);
@@ -8914,7 +8933,8 @@ function getItemCostBreakdown(type, item, index) {
   const materials = Number(item?.cost)||0;
   const labor = manual ? 0 : getLinkedCrewLabor(type, item, index);
   const total = manual ? materials : materials + labor;
-  return { materials, labor, total, manual };
+  const supply = getClientSupplyValue(item);
+  return { materials, labor, total, manual, supply, lineTotal: total + supply };
 }
 
 function getCrewLinkedWorkItem(crewMember) {

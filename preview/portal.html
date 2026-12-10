@@ -2101,6 +2101,7 @@ var EN={
 'لو عايز تغيّرها بعد كده، المكتب بيفتحها لك.':"To change them later, the office will open them for you.",
 'حفظ اختياراتي':"Save my selections",
 'مصطفى عفيفي للتشطيبات والديكور ·':"Mostafa Afifi Finishing & Decor ·",
+'توريد عميل':"Client supply",
 'خدماتنا':'Services','أعمالنا':'Our work','مناطق الخدمة':'Areas we serve','تواصل':'Contact','دخول العملاء':'Client sign-in','واتساب':'WhatsApp','خروج':'Sign out',
 'اكتب كود المشروع اللي المكتب أعطاه لك.':'Enter the project code the office gave you.','كود المشروع':'Project code','تذكرني':'Remember me','دخول':'Sign in','جارٍ الدخول…':'Signing in…',
 'الكود مش شغال أو مش معاك؟':'Code not working, or you don\u2019t have one?','اتصال':'Call','واتساب 01115611777':'WhatsApp 01115611777',
@@ -2355,6 +2356,7 @@ function toView(cp) {
   const one = st => ({
     id: str(st.id), name: str(st.name), cost: num(st.cost), paid: num(st.paid),
     clientApproved: true,
+    clientSupplyValue: st.clientSupply === true ? 0 : Math.max(0, num(st.clientSupplyValue)),
     subDetails: Array.isArray(st.subDetails)
       ? st.subDetails.filter(x => x && typeof x === 'object')
           .map(x => ({ name: str(x.name), subType: str(x.subType), price: num(x.price) }))
@@ -2574,12 +2576,13 @@ function renderStages(main) {
     if (!list.length) continue;
     html += `<h2 style="font-size:15px;margin:16px 2px 10px">${type === 'finish' ? tr('🪟 التشطيبات') : tr('🛋️ الفرش')}</h2>`;
     for (const x of list) {
-      const id = str(x.id), cost = num(x.cost), paid = num(x.paid), rem = cost - paid;
+      const id = str(x.id), cost = num(x.cost), paid = num(x.paid), rem = cost - paid, csv = num(x.clientSupplyValue);
       const d = decision(type, id);
       const st = rem <= 0 ? ['done',tr('مكتمل')] : (paid > 0 ? ['wip',tr('شغال')] : ['todo',tr('لسه')]);
       html += `<div class="item">
         <div class="row"><div class="nm">${esc(x.name || '—')}</div><span class="pill ${st[0]}">${st[1]}</span></div>
-        <div class="ln">${tr('التكلفة')} <b>${money(cost)}</b> · ${tr('المدفوع')} <b class="good">${money(paid)}</b> · ${tr('المتبقي')} <b class="${rem > 0 ? 'bad' : 'good'}">${money(rem)}</b></div>
+        <div class="ln">${tr('التكلفة')} <b>${money(cost + csv)}</b> · ${tr('المدفوع')} <b class="good">${money(paid)}</b> · ${tr('المتبقي')} <b class="${rem > 0 ? 'bad' : 'good'}">${money(rem)}</b></div>
+        ${csv > 0 ? `<div class="ln">${tr('توريد عميل')} <b>${money(csv)}</b></div>` : ''}
         ${x.qty ? `<div class="ln">${tr('الكمية:')} <b>${esc(x.qty)}</b></div>` : ''}
         ${approvalRow(type, id, null, d)}
       </div>`;
@@ -2904,7 +2907,7 @@ const SAMPLE_PROJECT = {
       subDetails: [{ name: 'خامات', subType: 'material', price: 26000 }, { name: 'مصنعيات', subType: 'labor', price: 16000 }] },
     { id: 's2', name: 'سباكة', cost: 58000, paid: 30000, clientApproved: true,
       subDetails: [{ name: 'مواسير وقطع', subType: 'material', price: 38000 }, { name: 'تركيب', subType: 'labor', price: 20000 }] },
-    { id: 's3', name: 'كهرباء', cost: 63000, paid: 0, clientApproved: true },
+    { id: 's3', name: 'كهرباء', cost: 63000, paid: 0, clientApproved: true, clientSupplyValue: 3000 },
     { id: 's4', name: 'بند لسه ما اتعتمدش', cost: 99000, paid: 0 }
   ],
   furn: [
