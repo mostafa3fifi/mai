@@ -7737,7 +7737,8 @@ function openReport(type) {
 
     // المطلوب من العميل لإتمام المشروع
     const clientDueForCompletion = pendingCost + supRemainingRpt + scheduledDueAmountRpt;
-    const clientBalance = clientPaid - (completedCost + inProgressCost - clientSupplyActiveCost(p));
+    const clientBalance = clientPaid - (completedCost + inProgressCost - clientSupplyActiveCost(p))
+      + clientReturnsCredit(p) - supBalanceDeduction(p, totalSupervision);
     const clientAvailableBalanceRpt = Math.max(clientBalance, 0);
     const clientDueAfterBalanceRpt = Math.max(clientDueForCompletion - clientAvailableBalanceRpt, 0);
     const clientRemaining = clientDueAfterBalanceRpt;
@@ -8322,15 +8323,28 @@ function clientSupplyActiveCost(p){
   });
   return sum;
 }
+/* رصيد العميل — نفس قاعدة شاشة الحسابات بالظبط، عشان فحص الدفعة المجدولة ما يختلفش
+   عن الرقم اللي بيشوفه: البنود المنفذة (بتكلفتها + مصنعية المقاول + توريد العميل)،
+   ناقص توريد العميل، + رصيد المرتجعات، وناقص النسبة كاملة في وضع «من الدفعات». */
 function getClientBalance(p){
   p = p || currentProjectData || {meta:{}, finish:[], furn:[]};
   const clientPaid = Number(p.meta?.clientPaid) || 0;
-  let active = 0;
-  [...(p.finish||[]), ...(p.furn||[])].forEach(x => {
-    const c = Number(x.cost)||0, pd = Number(x.paid)||0;
-    if((pd >= c && c > 0) || (pd > 0 && pd < c)) active += c;
+  let active = 0, finishActive = 0, furnActive = 0;
+  [['finish', p.finish||[]], ['furn', p.furn||[]]].forEach(pair => {
+    pair[1].forEach((x,i) => {
+      if(!x) return;
+      const c = getItemTotalCost(pair[0], x, i), pd = Number(x.paid)||0;
+      if((pd >= c && c > 0) || (pd > 0 && pd < c)) {
+        const lt = getItemLineTotal(pair[0], x, i);
+        active += lt;
+        if(pair[0] === 'finish') finishActive += lt; else furnActive += lt;
+      }
+    });
   });
-  return clientPaid - (active - clientSupplyActiveCost(p));
+  const supCurrent = finishActive * parseFloat(p.meta?.finishSupRate ?? 0.20)
+    + furnActive * parseFloat(p.meta?.furnSupRate ?? 0.10);
+  return clientPaid - (active - clientSupplyActiveCost(p))
+    + clientReturnsCredit(p) - supBalanceDeduction(p, supCurrent);
 }
 function getScheduledPaymentDue(p){
   p = p || currentProjectData || {meta:{}};
