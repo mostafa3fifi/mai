@@ -1845,6 +1845,14 @@ main.client-main{max-width:none;margin:0;padding:104px 0 0;min-height:calc(100vh
 .signin-wrap{min-height:0;padding:0;display:block;}
 .signin .hero{background:transparent;padding:26px 22px 0;text-align:center;}
 .signin .hero img{height:52px;width:auto;margin:0 auto;display:block;}
+.signin .hero .tagline{
+  margin-top:9px;font-size:10.5px;font-weight:600;letter-spacing:2.4px;
+  color:var(--text3);text-transform:lowercase;line-height:1.4;
+}
+@media(max-width:420px){
+  .signin .hero{padding:22px 18px 0;}
+  .signin .hero .tagline{font-size:9px;letter-spacing:1.5px;margin-top:7px;}
+}
 .signin form{padding-top:18px;}
 .welcome-toast{
   position:fixed;left:50%;bottom:26px;z-index:9999;
@@ -1909,6 +1917,7 @@ main.client-main{max-width:none;margin:0;padding:104px 0 0;min-height:calc(100vh
         <div class="signin">
           <div class="hero">
             <img src="logo.svg" alt="مصطفى عفيفي للتشطيبات والديكور" onerror="this.style.display='none'">
+            <div class="tagline" dir="ltr">where design meets perfection</div>
           </div>
           <form id="signinForm" autocomplete="off">
             <label for="code">كود المشروع</label>
