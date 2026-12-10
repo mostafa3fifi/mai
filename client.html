@@ -1843,6 +1843,19 @@ main.client-main{max-width:none;margin:0;padding:104px 0 0;min-height:calc(100vh
 .client-body{padding:34px 18px 60px;display:flex;justify-content:center;}
 .client-col{width:100%;max-width:520px;display:flex;flex-direction:column;gap:18px;}
 .signin-wrap{min-height:0;padding:0;display:block;}
+.signin .hero{background:transparent;padding:26px 22px 0;text-align:center;}
+.signin .hero img{height:52px;width:auto;margin:0 auto;display:block;}
+.signin form{padding-top:18px;}
+.welcome-toast{
+  position:fixed;left:50%;bottom:26px;z-index:9999;
+  transform:translateX(-50%) translateY(10px);
+  background:var(--dark);color:#f3ecdc;border:1px solid rgba(201,168,76,.45);
+  border-radius:14px;box-shadow:0 14px 40px rgba(14,12,9,.28);
+  padding:13px 20px;font-size:13.5px;font-weight:700;line-height:1.75;
+  max-width:min(92vw,470px);text-align:center;cursor:pointer;
+  opacity:0;transition:opacity .35s ease,transform .35s ease;
+}
+.welcome-toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
 .signin{max-width:none;}
 .contact-card{background:var(--white);border:1px solid var(--cream3);border-radius:var(--r);box-shadow:var(--shadow);padding:20px 18px;text-align:center;}
 .contact-card h2{font-size:15.5px;font-weight:900;color:var(--text);margin:0 0 6px;}
@@ -1886,7 +1899,7 @@ main.client-main{max-width:none;margin:0;padding:104px 0 0;min-height:calc(100vh
 <main class="client-main">
   <section class="client-head">
     <h1>دخول العملاء</h1>
-    <p>لو انت عميل عندنا، اكتب كود المشروع اللي المكتب أعطاه لك، وتشوف مشروعك: البنود، اللي اتنفذ، والموافقات اللي محتاجة رأيك.</p>
+    <p>اكتب كود المشروع اللي المكتب أعطاه لك.</p>
   </section>
 
   <div class="client-body">
@@ -1895,26 +1908,21 @@ main.client-main{max-width:none;margin:0;padding:104px 0 0;min-height:calc(100vh
       <div class="signin-wrap" id="viewSignin">
         <div class="signin">
           <div class="hero">
-            <img src="logo.png" alt="مصطفى عفيفي للتشطيبات والديكور" onerror="this.style.display='none'">
-            <h1>دخول العميل</h1>
-            <p>اكتب كود المشروع اللي المكتب أعطاه لك</p>
+            <img src="logo.svg" alt="مصطفى عفيفي للتشطيبات والديكور" onerror="this.style.display='none'">
           </div>
           <form id="signinForm" autocomplete="off">
             <label for="code">كود المشروع</label>
             <input id="code" name="code" type="text" inputmode="text" autocapitalize="characters"
                    autocomplete="off" spellcheck="false" placeholder="••••••" maxlength="24" required>
-            <label class="remember"><input type="checkbox" id="remember" checked><span>خلّيني داخل على الجهاز ده</span></label>
+            <label class="remember"><input type="checkbox" id="remember" checked><span>تذكرني</span></label>
             <button class="btn-gold" id="btnSignin" type="submit">دخول</button>
             <div class="msg err" id="signinMsg"></div>
-            <p class="hint">الكود هو وسيلة الدخول الوحيدة، مفيش إيميل ولا كلمة سر.<br>
-              لو الكود مش شغال، كلّم المكتب على <a href="https://wa.me/201115611777">01115611777</a>.</p>
           </form>
         </div>
       </div>
 
       <div class="contact-card">
         <h2>الكود مش شغال أو مش معاك؟</h2>
-        <p>كلّم المكتب على نفس الرقم، وهنبعتلك الكود أو نظبطه على طول.</p>
         <div class="contact-actions">
           <a class="btn-wa" href="https://wa.me/201115611777" target="_blank" rel="noopener">واتساب 01115611777</a>
           <a class="btn-call" href="tel:+201115611777">اتصال</a>
@@ -1947,6 +1955,7 @@ main.client-main{max-width:none;margin:0;padding:104px 0 0;min-height:calc(100vh
 
 <div class="lightbox" id="lb"><img id="lbImg" alt=""></div>
 <div class="toast" id="toast"></div>
+<div class="welcome-toast hidden" id="welcomeToast" role="status">أهلاً بيك. مشروعك بقى قدامك بالتفصيل، خطوة بخطوة، وكل حاجة أول بأول</div>
 
 <script>
 function toggleClientNav(){var d=document.getElementById('mobileNavDrawer');if(d)d.classList.toggle('open');}
@@ -2225,12 +2234,32 @@ function showSignin(message) {
   if (message) { const m = $('signinMsg'); m.textContent = message; m.className = 'msg err show'; }
 }
 
+const WELCOME_KEY = 'mai_welcome_seen_v1';
+function maybeShowWelcome(){
+  try{
+    if(localStorage.getItem(WELCOME_KEY)) return;
+    const el = $('welcomeToast');
+    if(!el) return;
+    el.classList.remove('hidden');
+    requestAnimationFrame(()=>el.classList.add('show'));
+    let done = false;
+    const hide = () => {
+      if(done) return; done = true;
+      try{ localStorage.setItem(WELCOME_KEY,'1'); }catch(e){}
+      el.classList.remove('show');
+      setTimeout(()=>el.classList.add('hidden'), 420);
+    };
+    el.addEventListener('click', hide, {once:true});
+    setTimeout(hide, 7000);
+  }catch(e){}
+}
 function showApp() {
   $('viewSignin').classList.add('hidden');
   $('viewApp').classList.remove('hidden');
   $('btnOut').classList.toggle('hidden', S.demo);
   buildTabs();
   render();
+  maybeShowWelcome();
 }
 
 function tabDefs() {
@@ -2262,7 +2291,7 @@ function render() {
   if (S.demo) {
     const b = document.createElement('div');
     b.className = 'banner demo';
-    b.innerHTML = '👁️ <div><b>معاينة الشكل</b><br>الشاشات دي ببيانات تجريبية. الدخول الحقيقي بيقرا مستند العميل الآمن بتاع المشروع.</div>';
+    b.innerHTML = '👁️ <div><b>معاينة الشكل</b><br>بيانات تجريبية.</div>';
     main.innerHTML = '';
     main.appendChild(b);
     const body = document.createElement('div');
@@ -2408,7 +2437,7 @@ function openDialog(decide, itemType, itemId, lineIndex) {
   dlgCtx = { decide, itemType, itemId, lineIndex };
   $('dlgTitle').textContent = decide === 'approved' ? 'موافقة' : 'رفض';
   $('dlgSub').textContent = decide === 'approved'
-    ? 'هنسجل موافقتك على البند ده. تقدر تضيف ملاحظة لو حابب.'
+    ? 'تقدر تضيف ملاحظة لو حابب.'
     : 'هنسجل إنك مش موافق على البند ده. اكتب سبب الرفض عشان المكتب يظبطه.';
   $('dlgOk').textContent = decide === 'approved' ? 'تأكيد الموافقة' : 'تأكيد الرفض';
   $('dlgOk').className = 'btn-sm ' + (decide === 'approved' ? 'btn-yes' : 'btn-no');
@@ -2542,7 +2571,7 @@ function renderChoices(main) {
       ${requested ? '' : `<button class="btn-sm btn-out" id="reqEdit" style="margin-top:10px">اطلب تعديل اختياراتي</button>`}
       </div>`;
   } else {
-    banner = `<div class="banner info">✏️ <div><b>اختار من تحت</b><br>اختار اللي يعجبك، وبعد ما تخلص اضغط «حفظ اختياراتي». أول ما تحفظ، الاختيارات بتتقفل لحد ما المكتب يفتحها لك تاني.</div>
+    banner = `<div class="banner info">✏️ <div><b>الاختيارات بتتقفل بعد أول حفظ</b><br>لو عايز تغيّرها بعد كده، المكتب بيفتحها لك.</div>
       <button class="btn-sm btn-yes" id="saveChoices" style="margin-top:10px"${setupAnswered() ? '' : ' disabled'}>حفظ اختياراتي</button></div>`;
   }
 
