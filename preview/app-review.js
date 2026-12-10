@@ -1415,7 +1415,7 @@ function renderAccountsTab(body) {
     else if(paid>0){ finishPartial++; finishPartialCost+=lt; finishSupplyExec+= x.clientSupply ? cost : sv; }
     else { finishPending++; finishPendingCost+=cost; }
   });
-  const finishRemaining = finishTotal - finishPaid;
+  const finishRemaining = finish.reduce((a,x,i)=>a+getItemTotalCost('finish',x,i),0) - finishPaid;
 
   // حسابات الفرش
   let furnTotal=0, furnPaid=0, furnCompleted=0, furnPartial=0, furnPending=0;
@@ -1427,7 +1427,7 @@ function renderAccountsTab(body) {
     else if(paid>0){ furnPartial++; furnPartialCost+=lt; furnSupplyExec+= x.clientSupply ? cost : sv; }
     else { furnPending++; furnPendingCost+=cost; }
   });
-  const furnRemaining = furnTotal - furnPaid;
+  const furnRemaining = furn.reduce((a,x,i)=>a+getItemTotalCost('furn',x,i),0) - furnPaid;
 
   // إجماليات
   const totalCost = finishTotal + furnTotal;
