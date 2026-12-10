@@ -553,6 +553,15 @@ async function fetchRecentRepeatProjects(projects, limit){
       .slice(0, limit);
   }catch(e){ console.warn('audit_log read failed', e); return []; }
 }
+// لون شريط نسبة الإنجاز — قاعدة واحدة لكل الأشرطة في الموقع
+// ١٠٠ وفوق: أخضر · ٩٠ لأقل من ١٠٠: أزرق · ٥٠ لأقل من ٩٠: أصفر · أقل من ٥٠: برتقالي
+function progColor(pct){
+  const n = Number(pct) || 0;
+  if (n >= 100) return '#059669';
+  if (n >= 90)  return '#2563eb';
+  if (n >= 50)  return '#eab308';
+  return '#ea580c';
+}
 function logProjectOpenWeb(id, p){
   try{
     const u = fb && fb.auth && fb.auth.currentUser;
@@ -702,7 +711,7 @@ function renderProjGrid(projects, filter) {
     const pct = p.meta?.progress || 0;
     const card = document.createElement('div');
     card.className = 'proj-card';
-    const pbarColor = pct>=100?'#059669':pct>=60?'var(--gold)':pct>=30?'#d97706':'#dc2626';
+    const pbarColor = progColor(pct);
     const dupBadge = p.meta?.duplicatedFromName
       ? `<div style="font-size:10px;color:#2563eb;font-weight:700;margin-top:3px;display:flex;align-items:center;gap:4px;">
            <span style="background:rgba(37,99,235,0.1);border:1px solid rgba(37,99,235,0.25);border-radius:10px;padding:1px 8px;">
@@ -1648,8 +1657,8 @@ function renderAccountsTab(body) {
     <div class="d-card">
       <div class="d-card-title">📈 نسبة الإنجاز</div>
       <div style="display:flex;align-items:center;gap:14px;">
-        <div style="flex:1;"><div class="pbar-wrap"><div class="pbar-inner" style="width:${pct}%"></div></div></div>
-        <div style="font-size:22px;font-weight:900;color:var(--gold);">${pct}%</div>
+        <div style="flex:1;"><div class="pbar-wrap"><div class="pbar-inner" style="width:${pct}%;background:${progColor(pct)}"></div></div></div>
+        <div style="font-size:22px;font-weight:900;color:${progColor(pct)}">${pct}%</div>
       </div>
     </div>
   `;
@@ -1912,8 +1921,8 @@ function renderOverviewTab(body) {
     <div class="d-card">
       <div class="d-card-title">نسبة الإنجاز</div>
       <div style="display:flex;align-items:center;gap:14px;">
-        <div style="flex:1;"><div class="pbar-wrap"><div class="pbar-inner" style="width:${pct}%"></div></div></div>
-        <div style="font-size:20px;font-weight:900;color:var(--gold);">${pct}%</div>
+        <div style="flex:1;"><div class="pbar-wrap"><div class="pbar-inner" style="width:${pct}%;background:${progColor(pct)}"></div></div></div>
+        <div style="font-size:20px;font-weight:900;color:${progColor(pct)}">${pct}%</div>
       </div>
     </div>
     <div class="d-card">

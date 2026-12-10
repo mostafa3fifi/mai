@@ -2059,6 +2059,15 @@ const on = (p, k) => perms(p)[k] !== false;
 const projectName = p => str(p?.meta?.name) || 'مشروع بدون اسم';
 const clientName  = p => str(p?.meta?.clientName);
 const progress    = p => Math.max(0, Math.min(100, num(p?.meta?.progress)));
+// لون شريط نسبة الإنجاز — نفس القاعدة اللي في التطبيق
+// ١٠٠ وفوق: أخضر · ٩٠ لأقل من ١٠٠: أزرق · ٥٠ لأقل من ٩٠: أصفر · أقل من ٥٠: برتقالي
+function progColor(pct){
+  const n = Number(pct) || 0;
+  if (n >= 100) return '#059669';
+  if (n >= 90)  return '#2563eb';
+  if (n >= 50)  return '#eab308';
+  return '#ea580c';
+}
 const clientPaid  = p => num(p?.meta?.clientPaid);
 function clientBalance(p) {
   let active = 0;
@@ -2229,6 +2238,8 @@ const setupLocked   = () => S.hasSavedChoices && !S.serverSetup.editOpen;
 /* ══ views ══ */
 function showSignin(message) {
   $('viewSignin').classList.remove('hidden');
+  document.querySelector('.client-col').classList.remove('hidden');
+  document.querySelector('.client-head').classList.remove('hidden');
   $('viewApp').classList.add('hidden');
   $('btnOut').classList.add('hidden');
   if (message) { const m = $('signinMsg'); m.textContent = message; m.className = 'msg err show'; }
@@ -2255,6 +2266,8 @@ function maybeShowWelcome(){
 }
 function showApp() {
   $('viewSignin').classList.add('hidden');
+  document.querySelector('.client-col').classList.add('hidden');
+  document.querySelector('.client-head').classList.add('hidden');
   $('viewApp').classList.remove('hidden');
   $('btnOut').classList.toggle('hidden', S.demo);
   buildTabs();
@@ -2336,8 +2349,8 @@ function renderOverview(main) {
     <div class="card">
       <h2>نسبة الإنجاز</h2>
       <div class="row">
-        <div class="bar" style="flex:1"><i style="width:${progress(p)}%"></i></div>
-        <div class="big gold">${Math.round(progress(p))}%</div>
+        <div class="bar" style="flex:1"><i style="width:${progress(p)}%;background:${progColor(progress(p))}"></i></div>
+        <div class="big" style="color:${progColor(progress(p))}">${Math.round(progress(p))}%</div>
       </div>
     </div>
     <div class="card">
