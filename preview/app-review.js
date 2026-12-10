@@ -7285,7 +7285,7 @@ function renderInfoTab(body) {
         <div class="i-group"><label>إجمالي النسبة الحالية (محسوب)</label><input readonly value="${fmt(totalSupNow)}" style="background:var(--cream3);color:var(--gold);font-weight:700;"></div>
       </div>
       <div class="info-row">
-        <div class="i-group"><label>النسبة المحصّلة (جنيه)</label><input type="number" id="i-supcoll" value="${supColl}" min="0" ${supCollAttrs} placeholder="0"></div>
+        <div class="i-group"><label>النسبة المحصّلة (جنيه)</label><input type="number" id="i-supcoll" value="${Math.round((Number(supColl)||0)*100)/100}" min="0" ${supCollAttrs} placeholder="0"></div>
         ${supFromPay ? '' : `<div class="i-group"><label>تاريخ التحصيل</label><input value="${m.supCollectedDate||''}" placeholder="dd/mm/yyyy" oninput="saveMeta('supCollectedDate',this.value)"></div>`}
       </div>
       <div class="info-row">
@@ -9460,7 +9460,7 @@ window.addCrewPayment = async (i) => {
   if(ctrNow.agreed > 0 && ctrNow.paid + amount > ctrNow.agreed){
     const overAmt = ctrNow.paid + amount - ctrNow.agreed;
     const ok = confirm('الدفعة أكبر من التعاقد.\n\nالمدفوع للمقاول بعد الدفعة دي ' + fmt(ctrNow.paid + amount)
-      + ' ج، والتعاقد ' + fmt(ctrNow.agreed) + ' ج — زيادة ' + fmt(overAmt) + ' ج.\n\nتسجلها زي ما هي؟');
+      + '، والتعاقد ' + fmt(ctrNow.agreed) + ' — زيادة ' + fmt(overAmt) + '.\n\nتسجلها زي ما هي؟');
     if(!ok) return;
   }
   if(!c.payments) c.payments = [];
