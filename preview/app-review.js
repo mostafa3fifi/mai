@@ -525,7 +525,8 @@ async function fetchRecentRepeatProjects(projects, limit){
   limit = limit || 3;
   try{
     if(!fb || !fb.db || !fb.where) return [];
-    const q = fb.query(fb.collection(fb.db,'audit_log'), fb.where('action','==','project_open'), fb.limit(1000));
+    // نفس قراءة التطبيق: كل سطور project_open، من غير حد أعلى
+    const q = fb.query(fb.collection(fb.db,'audit_log'), fb.where('action','==','project_open'));
     const snap = await fb.getDocs(q);
     const byId = new Map();
     snap.docs.forEach(d => {
