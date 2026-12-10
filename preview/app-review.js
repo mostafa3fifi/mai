@@ -520,6 +520,27 @@ window.forgetDevice = forgetDevice;
 // ══════════════════════════════════════
 // ADMIN DASHBOARD — PROJECTS LIST
 // ══════════════════════════════════════
+// آخر المشاريع اللي بتتزار بشكل متكرر
+const PROJ_VISITS_KEY = 'mai_proj_visits_v1';
+function projVisitLog(){ try{ return JSON.parse(localStorage.getItem(PROJ_VISITS_KEY)||'{}'); }catch(e){ return {}; } }
+function recordProjectVisit(id){
+  if(!id) return;
+  const log = projVisitLog();
+  const e = log[id] || {n:0, last:0};
+  e.n = (Number(e.n)||0) + 1;
+  e.last = Date.now();
+  log[id] = e;
+  try{ localStorage.setItem(PROJ_VISITS_KEY, JSON.stringify(log)); }catch(err){}
+}
+function recentRepeatProjects(projects, limit){
+  const log = projVisitLog();
+  return (Array.isArray(projects)?projects:[]).map(p => {
+    const local = log[p.id] || {};
+    const remoteN = Number(p.meta?.openCount ?? p.meta?.visits ?? 0) || 0;
+    const remoteLast = Number(p.meta?.lastOpenedAt ?? 0) || 0;
+    return {p, n: Math.max(Number(local.n)||0, remoteN), last: Math.max(Number(local.last)||0, remoteLast)};
+  }).filter(x => x.n >= 2).sort((a,b) => b.last - a.last).slice(0, limit||3);
+}
 async function showAdminDashboard() {
   document.getElementById('backBtnRight').style.display = 'none';
   document.getElementById('backBtnLeft').style.display = 'none';
@@ -573,7 +594,36 @@ async function showAdminDashboard() {
   const dupProjects = projects.filter(p => p.meta?.duplicatedFromId);
   const dupCount = dupProjects.length;
 
+  const doneCount = projects.filter(p => (Number(p.meta?.progress)||0) >= 100).length;
+  const activeCount = projects.length - doneCount;
+  const recent = recentRepeatProjects(projects, 3);
+  const recentHtml = recent.length ? `
+    <div style="margin:0 0 18px;">
+      <div style="font-size:13px;font-weight:900;color:var(--gold);margin-bottom:8px;">🔁 آخر ٣ مشاريع بزيارات متكررة</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${recent.map(x => `
+          <button onclick="openAdminProject('${x.p.id}', window._allProjects.find(q=>q.id==='${x.p.id}'))"
+            style="display:flex;flex-direction:column;gap:2px;text-align:right;padding:10px 14px;border-radius:12px;border:1px solid var(--cream3);background:var(--cream2);font-family:Cairo;cursor:pointer;min-width:180px;">
+            <span style="font-size:13px;font-weight:900;color:var(--text);">${x.p.meta?.name||'مشروع'}</span>
+            <span style="font-size:11px;color:var(--text3);">${x.p.meta?.clientName||'—'} · ${x.n} زيارة</span>
+          </button>`).join('')}
+      </div>
+    </div>` : '';
+
   body.innerHTML = salaryReminderHtml + `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+      <button onclick="renderProjGrid(window._allProjects,'done')"
+        style="text-align:right;padding:14px 16px;border-radius:14px;border:1.5px solid rgba(5,150,105,0.35);background:rgba(5,150,105,0.07);font-family:Cairo;cursor:pointer;">
+        <div style="font-size:26px;font-weight:900;color:#059669;">${doneCount}</div>
+        <div style="font-size:12px;font-weight:700;color:var(--text2);">✅ مكتملة</div>
+      </button>
+      <button onclick="renderProjGrid(window._allProjects,'active')"
+        style="text-align:right;padding:14px 16px;border-radius:14px;border:1.5px solid rgba(201,168,76,0.45);background:rgba(201,168,76,0.08);font-family:Cairo;cursor:pointer;">
+        <div style="font-size:26px;font-weight:900;color:var(--gold);">${activeCount}</div>
+        <div style="font-size:12px;font-weight:700;color:var(--text2);">🔧 قيد التنفيذ</div>
+      </button>
+    </div>
+    ${recentHtml}
     <div style="display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;align-items:center;">
       <button id="filterAll" onclick="renderProjGrid(window._allProjects,'all')"
         style="padding:8px 18px;border-radius:20px;font-family:Cairo;font-size:13px;font-weight:700;cursor:pointer;border:none;background:var(--gold);color:#fff;">
@@ -597,7 +647,7 @@ function renderProjGrid(projects, filter) {
   const btnAll = document.getElementById('filterAll');
   const btnDup = document.getElementById('filterDup');
   if(btnAll && btnDup) {
-    if(filter === 'all') {
+    if(filter !== 'dup') {
       btnAll.style.background='var(--gold)'; btnAll.style.color='#fff'; btnAll.style.border='none';
       btnDup.style.background='rgba(37,99,235,0.07)'; btnDup.style.color='#2563eb'; btnDup.style.border='1.5px solid rgba(37,99,235,0.4)';
     } else {
@@ -606,7 +656,10 @@ function renderProjGrid(projects, filter) {
     }
   }
 
-  const list = filter === 'dup' ? projects.filter(p => p.meta?.duplicatedFromId) : projects;
+  const list = filter === 'dup' ? projects.filter(p => p.meta?.duplicatedFromId)
+    : filter === 'done' ? projects.filter(p => (Number(p.meta?.progress)||0) >= 100)
+    : filter === 'active' ? projects.filter(p => (Number(p.meta?.progress)||0) < 100)
+    : projects;
   const grid = document.getElementById('projGrid');
   if(!grid) return;
   grid.innerHTML = '';
@@ -1183,6 +1236,7 @@ function openCompanyManagerModal() { openAdminManagerModal(); }
 // ADMIN PROJECT VIEW
 // ══════════════════════════════════════
 async function openAdminProject(id, p) {
+  recordProjectVisit(id);
   currentProjectId = id; currentProjectData = p;
   // تهيئة الباب المصفح لو مش موجود
   if(!currentProjectData.armoredDoor) {
