@@ -2118,11 +2118,11 @@ window.addItemPayment = async (type, id, rawAmount, opts) => {
   if(!(amount > 0)) { toast('اكتب المبلغ اللي دفعته','error'); return; }
   opts = opts || {};
   if(opts.clientSupply) {
-    _ensurePayments(item).push({id:_payId(), amount, date:_todayISO(), note:'', name:String(opts.name||'').trim(), kind:opts.kind==='labor'?'labor':'materials', clientSupply:true});
+    _ensurePayments(item).push({id:_payId(), amount, date:_todayISO(), note:'', name:String(opts.name||'').trim(), kind:(opts.kind==='labor'||opts.kind==='misc')?opts.kind:'material', clientSupply:true});
     _paySync(item);
   } else {
     _payAdjust(item, amount, '');
-    if(opts.name) { const last = item.payments[item.payments.length-1]; if(last) { last.name = String(opts.name).trim(); last.kind = opts.kind==='labor'?'labor':'materials'; } }
+    if(opts.name) { const last = item.payments[item.payments.length-1]; if(last) { last.name = String(opts.name).trim(); last.kind = (opts.kind==='labor'||opts.kind==='misc')?opts.kind:'material'; } }
   }
   await saveCurrentProject();
   renderItemsTab(document.getElementById('dashBody'), type);
@@ -2323,7 +2323,7 @@ ${bd.supply ? `<div style="font-size:10px;color:#b45309;font-weight:700;margin-t
                 </div>
                 <div style="display:flex;gap:4px;margin-top:4px;">
                   <input type="text" id="paynm-${x.id}" placeholder="الاسم (سلك)" style="width:100%;font-size:12px;padding:4px 6px;min-width:0;">
-                  <select id="paykind-${x.id}" style="font-size:12px;padding:4px 4px;"><option value="materials">خامات</option><option value="labor">مصنعية</option></select>
+                  <select id="paykind-${x.id}" style="font-size:12px;padding:4px 4px;"><option value="material">خامات</option><option value="labor">مصنعية</option><option value="misc">متفرقات</option></select>
                 </div>
                 <label style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11.5px;font-weight:700;color:var(--text2);cursor:pointer;"><input type="checkbox" id="paycs-${x.id}" style="accent-color:var(--gold);"> 🤝 توريد العميل</label>
                 ${itemPayments(x).length ? `<button onclick="openItemPaymentsModal('${type}','${x.id}')"
