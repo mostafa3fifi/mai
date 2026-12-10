@@ -2122,7 +2122,7 @@ window.addItemPayment = async (type, id, rawAmount, opts) => {
     _paySync(item);
   } else {
     _payAdjust(item, amount, '');
-    if(opts.name) { const last = item.payments[item.payments.length-1]; if(last) { last.name = String(opts.name).trim(); last.kind = (opts.kind==='labor'||opts.kind==='misc')?opts.kind:'material'; } }
+    { const last = item.payments[item.payments.length-1]; if(last) { if(opts.name) last.name = String(opts.name).trim(); last.kind = (opts.kind==='labor'||opts.kind==='misc')?opts.kind:'material'; } }
   }
   await saveCurrentProject();
   renderItemsTab(document.getElementById('dashBody'), type);
@@ -2331,6 +2331,7 @@ ${bd.supply ? `<div style="font-size:10px;color:#b45309;font-weight:700;margin-t
                   background:#fff;color:var(--text2);border:1px solid var(--cream3);">📋 سجل الدفعات (${itemPayments(x).length})</button>` : ''}
               </div>
             </div>
+            ${isAdmin ? supplierBoxHtml(type, x) : ''}
             <!-- الإجمالي والربح -->
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
               <div style="background:${rem>0?'rgba(220,38,38,0.06)':'rgba(5,150,105,0.06)'};border-radius:8px;padding:8px 10px;border:1px solid ${rem>0?'rgba(220,38,38,0.15)':'rgba(5,150,105,0.15)'};">
@@ -8923,6 +8924,69 @@ function getLinkedCrewLabor(type, item, index) {
       || (c.linkedItemName && item?.name && c.linkedItemName === item.name);
     return sameType && matches ? sum + (Number(c.labor)||0) : sum;
   }, 0);
+}
+
+
+/* ── حساب المورد (supplierInvoice / supplier / returns[]) ──
+   الفاتورة = supplierInvoice، ولو فاضية أو 0 بتبقى خامات البند. المدفوع للمورد = دفعات نوع material بس
+   (من غير مصنعية ولا متفرقات ولا توريد العميل). المتبقي = الفاتورة - المدفوع - المرتجعات، ومش بيقل عن صفر.
+   لو المدفوع زاد، بيظهر رصيد عند المورد بدل المتبقي. */
+function supplierAccount(item) {
+  const own = Number(item?.cost) || 0;
+  const inv = Number(item?.supplierInvoice) || 0;
+  const invoice = inv > 0 ? inv : own;
+  const paid = itemPayments(item).reduce((a,p) => (!p || p.clientSupply || (p.kind && p.kind !== 'material' && p.kind !== 'materials')) ? a : a + (Number(p.amount)||0), 0);
+  const returns = (Array.isArray(item?.returns) ? item.returns : []).reduce((a,r) => a + (Number(r?.amount)||0), 0);
+  const net = invoice - returns;
+  return { invoice, defaulted: !(inv > 0), paid, returns, due: Math.max(0, net - paid), credit: Math.max(0, paid - net) };
+}
+window.setSupplierField = async (type, id, field, raw) => {
+  const item = (currentProjectData[type]||[]).find(x => x.id === id); if(!item) return;
+  if(field === 'supplier') { const v = String(raw||'').trim(); if(v) item.supplier = v; else delete item.supplier; }
+  else { const n = Number(raw); if(n > 0) item.supplierInvoice = n; else delete item.supplierInvoice; }
+  await saveCurrentProject();
+  renderItemsTab(document.getElementById('dashBody'), type);
+};
+window.addSupplierReturn = async (type, id) => {
+  const item = (currentProjectData[type]||[]).find(x => x.id === id); if(!item) return;
+  const amount = Number(document.getElementById('retamt-'+id)?.value);
+  if(!(amount > 0)) { toast('اكتب مبلغ المرتجع','error'); return; }
+  if(!Array.isArray(item.returns)) item.returns = [];
+  item.returns.push({id:_payId(), amount, date:_todayISO(), note:String(document.getElementById('retnote-'+id)?.value||'').trim()});
+  await saveCurrentProject();
+  renderItemsTab(document.getElementById('dashBody'), type);
+  toast('✓ تم تسجيل مرتجع ' + fmt(amount), 'success');
+};
+window.delSupplierReturn = async (type, id, rid) => {
+  const item = (currentProjectData[type]||[]).find(x => x.id === id); if(!item || !Array.isArray(item.returns)) return;
+  item.returns = item.returns.filter(r => r.id !== rid);
+  if(!item.returns.length) delete item.returns;
+  await saveCurrentProject();
+  renderItemsTab(document.getElementById('dashBody'), type);
+};
+function supplierBoxHtml(type, x) {
+  const a = supplierAccount(x);
+  const inp = 'width:100%;font-size:12px;padding:4px 6px;min-width:0;';
+  const rets = (Array.isArray(x.returns) ? x.returns : []).map(r => `<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text2);margin-top:3px;"><span>↩ ${fmt(r.amount)}${r.note ? ' · ' + String(r.note).replace(/</g,'&lt;') : ''}</span><button onclick="delSupplierReturn('${type}','${x.id}','${r.id}')" style="border:0;background:none;color:#dc2626;cursor:pointer;font-size:12px;">✕</button></div>`).join('');
+  return `<div style="background:var(--cream2);border-radius:8px;padding:8px 10px;margin-bottom:10px;">
+    <div style="font-size:10px;color:var(--text3);margin-bottom:6px;">🏭 حساب المورد</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+      <input type="text" value="${String(x.supplier||'').replace(/"/g,'&quot;')}" placeholder="اسم المورد" onchange="setSupplierField('${type}','${x.id}','supplier',this.value)" style="${inp}">
+      <input type="number" min="0" value="${Number(x.supplierInvoice)>0 ? x.supplierInvoice : ''}" placeholder="الفاتورة (${fmt(a.invoice)})" onchange="setSupplierField('${type}','${x.id}','invoice',this.value)" style="${inp}">
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;text-align:center;">
+      <div><div style="font-size:10px;color:var(--text3);">الفاتورة</div><div style="font-size:13px;font-weight:900;">${fmt(a.invoice)}</div></div>
+      <div><div style="font-size:10px;color:var(--text3);">المدفوع (خامات)</div><div style="font-size:13px;font-weight:900;color:#059669;">${fmt(a.paid)}</div></div>
+      <div><div style="font-size:10px;color:var(--text3);">المرتجعات</div><div style="font-size:13px;font-weight:900;">${fmt(a.returns)}</div></div>
+    </div>
+    <div style="margin-top:6px;text-align:center;font-size:12px;font-weight:900;color:${a.credit>0?'#059669':(a.due>0?'#dc2626':'#059669')};">${a.credit>0 ? 'رصيد عند المورد ' + fmt(a.credit) : (a.due>0 ? 'المتبقي للمورد ' + fmt(a.due) : '✓ مسدد')}</div>
+    ${rets}
+    <div style="display:flex;gap:4px;margin-top:6px;">
+      <input type="number" min="0" id="retamt-${x.id}" placeholder="مرتجع" style="${inp}">
+      <input type="text" id="retnote-${x.id}" placeholder="بيان" style="${inp}">
+      <button onclick="addSupplierReturn('${type}','${x.id}')" style="font-size:11px;padding:4px 9px;border-radius:6px;cursor:pointer;font-family:Cairo;font-weight:700;white-space:nowrap;background:#fff;color:var(--text2);border:1px solid var(--cream3);">+ مرتجع</button>
+    </div>
+  </div>`;
 }
 
 /* توريد العميل: مجموع دفعات البند المعلّمة توريد عميل (payments[].clientSupply)، قيمة بتتضاف لإجمالي البند وللمنفذ وللنسبة، مش بتتخصم من رصيد العميل،
