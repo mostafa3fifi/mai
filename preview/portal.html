@@ -1903,7 +1903,7 @@ html[data-theme=dark] .tool-btn .i-sun{display:block;}
 html[data-theme=dark] .tool-btn .i-moon{display:none;}
 /* ── sign-in background photo (only when the image loaded) ── */
 .client-main{position:relative;}
-.client-main.has-bg{isolation:isolate;--scrim-a:rgba(250,248,243,.80);--scrim-b:rgba(250,248,243,.93);--card:rgba(255,255,255,.88);}
+.client-main.has-bg{isolation:isolate;--scrim-a:rgba(250,248,243,.62);--scrim-b:rgba(250,248,243,.84);--card:rgba(255,255,255,.88);}
 html[data-theme=dark] .client-main.has-bg{--scrim-a:rgba(14,12,9,.72);--scrim-b:rgba(14,12,9,.90);--card:rgba(26,23,16,.86);}
 .client-main.has-bg::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,var(--scrim-a),var(--scrim-b)),var(--login-bg) 58% center/cover no-repeat;}
 .client-main.has-bg:has(#viewApp:not(.hidden))::before{display:none;}
@@ -1911,6 +1911,7 @@ html[data-theme=dark] .client-main.has-bg{--scrim-a:rgba(14,12,9,.72);--scrim-b:
 .client-main.has-bg .client-head p{color:var(--text2);}
 .client-main.has-bg .signin,.client-main.has-bg .contact-card{background:var(--card);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}
 .client-main.has-bg .client-note{color:var(--text2);}
+html[data-theme] .signin label.remember{display:flex;gap:9px;}
 html[dir=ltr] .nav-links a::after{transform-origin:left;}
 </style>
 </head>
