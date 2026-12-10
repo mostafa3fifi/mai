@@ -1432,7 +1432,7 @@ function renderAccountsTab(body) {
   // إجماليات
   const totalCost = finishTotal + furnTotal;
   const totalPaid = finishPaid + furnPaid;
-  const totalRemaining = totalCost - totalPaid;
+  const totalRemaining = finishRemaining + furnRemaining;
   const clientPaid = p.meta?.clientPaid || 0;
   const totalCompletedCost = finishCompletedCost + furnCompletedCost;
   const totalPartialCost   = finishPartialCost   + furnPartialCost;
@@ -7799,7 +7799,7 @@ function openReport(type) {
       <div class="rpt-row"><span>إجمالي قيد التنفيذ</span><span style="color:#d97706;">${fmt(inProgressCost)}</span></div>
       <div class="rpt-row"><span>إجمالي المعلق</span><span style="color:#dc2626;">${fmt(pendingCost)}</span></div>
       <div class="rpt-row" style="border-top:1px solid var(--cream3);padding-top:6px;"><span>إجمالي المدفوع للموردين</span><span style="color:#059669;">${fmt(totalPaid)}</span></div>
-      <div class="rpt-row"><span>إجمالي المتبقي للموردين</span><span style="color:#dc2626;">${fmt(totalCost-totalPaid)}</span></div>
+      <div class="rpt-row"><span>إجمالي المتبقي للموردين</span><span style="color:#dc2626;">${fmt(['finish','furn'].reduce((a,t)=>a+((currentProjectData[t]||[]).reduce((b,x,i)=>b+getItemTotalCost(t,x,i),0)),0)-totalPaid)}</span></div>
     </div>
 
     <div style="font-size:13px;font-weight:900;color:var(--gold);margin:14px 0 8px;border-bottom:1px solid var(--cream3);padding-bottom:6px;">📐 نسبة الإشراف والتنفيذ</div>
