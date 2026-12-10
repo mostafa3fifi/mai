@@ -2419,7 +2419,8 @@ ${bd.supply ? `<div style="font-size:10px;color:#b45309;font-weight:700;margin-t
             oninput="updItem('${type}','${x.id}','deliveryDate',this.value)"
             style="font-size:11px;padding:4px 6px;"></td>
           <td><button class="del-row" onclick="delItem('${type}','${x.id}')">🗑</button></td>
-        </tr>`;
+        </tr>
+        ${isAdmin ? `<tr class="item-row-desktop"><td colspan="9" style="padding:6px 14px 12px;background:var(--cream2);">${supplierBoxHtml(type, x)}</td></tr>` : ''}`;
     }).join('');
 
     const emptyMsg = `<tr class="item-row-desktop"><td colspan="9" style="color:var(--text3);padding:20px;">لا توجد بنود</td></tr>
