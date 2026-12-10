@@ -1,3 +1,5 @@
+function hr(){ return `<div style="border-top:1px solid var(--cream3);margin:6px 0;"></div>`; }
+
 
 // ══════════════════════════════════════
 // STATE
