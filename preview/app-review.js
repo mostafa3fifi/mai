@@ -2079,7 +2079,7 @@ function itemPayments(item) {
 }
 function itemPaidTotal(item) {
   if(Array.isArray(item?.payments)) {
-    return item.payments.reduce((sum,pay) => sum + (Number(pay.amount)||0), 0);
+    return item.payments.reduce((sum,pay) => pay && pay.clientSupply ? sum : sum + (Number(pay.amount)||0), 0);
   }
   return Number(item?.paid)||0;
 }
@@ -2111,17 +2111,28 @@ function _payAdjust(item, delta, note) {
   _paySync(item);
 }
 // تسجيل دفعة جديدة: بيكتب المبلغ اللي دفعه دلوقتي بس، والإجمالي بيتجمع لوحده
-window.addItemPayment = async (type, id, rawAmount) => {
+window.addItemPayment = async (type, id, rawAmount, opts) => {
   const item = (currentProjectData[type]||[]).find(x => x.id === id);
   if(!item) return;
   const amount = Number(rawAmount);
   if(!(amount > 0)) { toast('اكتب المبلغ اللي دفعته','error'); return; }
-  _payAdjust(item, amount, '');
+  opts = opts || {};
+  if(opts.clientSupply) {
+    _ensurePayments(item).push({id:_payId(), amount, date:_todayISO(), note:'', name:String(opts.name||'').trim(), kind:opts.kind==='labor'?'labor':'materials', clientSupply:true});
+    _paySync(item);
+  } else {
+    _payAdjust(item, amount, '');
+    if(opts.name) { const last = item.payments[item.payments.length-1]; if(last) { last.name = String(opts.name).trim(); last.kind = opts.kind==='labor'?'labor':'materials'; } }
+  }
   await saveCurrentProject();
   renderItemsTab(document.getElementById('dashBody'), type);
-  toast('✓ تم تسجيل ' + fmt(amount) + ' — إجمالي المدفوع ' + fmt(itemPaidTotal(item)), 'success');
+  toast(opts.clientSupply ? '✓ تم تسجيل توريد عميل ' + fmt(amount) : '✓ تم تسجيل ' + fmt(amount) + ' — إجمالي المدفوع ' + fmt(itemPaidTotal(item)), 'success');
 };
 // سجل الدفعات: تعديل أو حذف أي دفعة، والإجمالي بيتحسب تاني
+window.addItemPaymentUI = function(type, id) {
+  const g = k => document.getElementById(k + '-' + id);
+  return window.addItemPayment(type, id, g('paynew').value, {name: g('paynm')?.value, kind: g('paykind')?.value, clientSupply: !!g('paycs')?.checked});
+};
 window.openItemPaymentsModal = function(type, id) {
   const item = (currentProjectData[type]||[]).find(x => x.id === id);
   if(!item) return;
@@ -2132,13 +2143,14 @@ window.openItemPaymentsModal = function(type, id) {
   overlay.id = 'itemPaymentsModal';
   overlay.className = 'details-modal-overlay open';
 
-  function total() { return pays.reduce((sum,pay)=>sum + (Number(pay.amount)||0), 0); }
+  function total() { return pays.reduce((sum,pay)=>pay.clientSupply ? sum : sum + (Number(pay.amount)||0), 0); }
 
   function renderModal() {
     const rows = pays.map((pay,i) => `
       <div class="details-row" data-idx="${i}">
         <input type="date" value="${pay.date||''}"
           oninput="window._payUpdate(${i},'date',this.value)">
+        ${pay.name||pay.clientSupply ? `<span style="font-size:11px;font-weight:700;color:${pay.clientSupply?'var(--gold)':'var(--text3)'};white-space:nowrap;">${pay.clientSupply?'🤝 ':''}${(pay.name||'').replace(/</g,'&lt;')}</span>` : ''}
         <input type="number" value="${pay.amount||0}"
           oninput="window._payUpdate(${i},'amount',this.value)">
         <button class="details-row-del" onclick="window._payDel(${i})">✕</button>
@@ -2305,10 +2317,15 @@ ${bd.supply ? `<div style="font-size:10px;color:#b45309;font-weight:700;margin-t
                 <div style="font-size:14px;font-weight:900;color:#059669;">${fmt(paidTotal)}</div>
                 <div style="display:flex;gap:4px;margin-top:6px;">
                   <input type="number" id="paynew-${x.id}" placeholder="دفعة جديدة" style="width:100%;font-size:12px;padding:4px 6px;">
-                  <button onclick="addItemPayment('${type}','${x.id}',document.getElementById('paynew-${x.id}').value)"
+                  <button onclick="addItemPaymentUI('${type}','${x.id}')"
                     style="font-size:11px;padding:4px 9px;border-radius:6px;cursor:pointer;font-family:Cairo;font-weight:700;white-space:nowrap;
                     background:rgba(5,150,105,0.1);color:#059669;border:1px solid rgba(5,150,105,0.3);">+ دفعة</button>
                 </div>
+                <div style="display:flex;gap:4px;margin-top:4px;">
+                  <input type="text" id="paynm-${x.id}" placeholder="الاسم (سلك)" style="width:100%;font-size:12px;padding:4px 6px;min-width:0;">
+                  <select id="paykind-${x.id}" style="font-size:12px;padding:4px 4px;"><option value="materials">خامات</option><option value="labor">مصنعية</option></select>
+                </div>
+                <label style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11.5px;font-weight:700;color:var(--text2);cursor:pointer;"><input type="checkbox" id="paycs-${x.id}" style="accent-color:var(--gold);"> 🤝 توريد العميل</label>
                 ${itemPayments(x).length ? `<button onclick="openItemPaymentsModal('${type}','${x.id}')"
                   style="margin-top:6px;font-size:11px;padding:4px 9px;border-radius:6px;cursor:pointer;font-family:Cairo;font-weight:700;
                   background:#fff;color:var(--text2);border:1px solid var(--cream3);">📋 سجل الدفعات (${itemPayments(x).length})</button>` : ''}
@@ -2567,13 +2584,9 @@ window.openItemDetailsModal = function(type, id) {
         <!-- خامات -->
         <div class="details-section-label" style="color:#059669;">🧱 الخامات</div>
         <label style="display:flex;align-items:flex-start;gap:9px;margin:0 0 12px;padding:9px 11px;background:rgba(201,168,76,0.09);border:1px solid rgba(201,168,76,0.3);border-radius:9px;cursor:pointer;">
-          <input type="checkbox" id="detailsClientSupply" ${item.clientSupply?'checked':''} onchange="document.getElementById('detailsCsvWrap').style.display=this.checked?'none':''" style="width:17px;height:17px;margin-top:1px;accent-color:var(--gold);cursor:pointer;flex-shrink:0;">
+          <input type="checkbox" id="detailsClientSupply" ${item.clientSupply?'checked':''} style="width:17px;height:17px;margin-top:1px;accent-color:var(--gold);cursor:pointer;flex-shrink:0;">
           <span style="font-size:12.5px;font-weight:700;color:var(--text2);line-height:1.6;">🤝 توريد العميل — القيمة مش بتتخصم من رصيد العميل، وبتتحسب في النسبة زي ما هي</span>
         </label>
-        <div id="detailsCsvWrap" style="margin:0 0 12px;${item.clientSupply?'display:none;':''}">
-          <div style="font-size:11px;color:var(--text3);font-weight:700;padding:0 4px;margin-bottom:4px;">🤝 قيمة توريد العميل (ج) — بتتضاف لإجمالي البند وبتظهر تحته، ومش بتتخصم من الرصيد</div>
-          <input type="number" min="0" inputmode="decimal" id="detailsClientSupplyValue" value="${Number(item.clientSupplyValue)||''}" placeholder="0" style="width:100%;">
-        </div>
         <div style="display:grid;grid-template-columns:1fr 100px 36px;gap:8px;margin-bottom:4px;">
           <div style="font-size:11px;color:var(--text3);font-weight:700;padding:0 4px;">الاسم</div>
           <div style="font-size:11px;color:var(--text3);font-weight:700;text-align:center;">السعر (ج)</div>
@@ -2651,8 +2664,6 @@ window.openItemDetailsModal = function(type, id) {
     item2.subDetails = subs;
     item2.subDetailsApply = apply;
     item2.clientSupply = !!(overlay.querySelector('#detailsClientSupply')?.checked);
-    { const csv = Math.max(0, Number(overlay.querySelector('#detailsClientSupplyValue')?.value) || 0);
-      if(csv > 0) item2.clientSupplyValue = csv; else delete item2.clientSupplyValue; }
     // لو مفعّل: نحدّث سعر البند بالإجمالي الكلي
     if(apply && subs.length > 0) {
       const grandTotal = getGrandTotal();
@@ -8914,10 +8925,16 @@ function getLinkedCrewLabor(type, item, index) {
   }, 0);
 }
 
-/* توريد العميل (clientSupplyValue): قيمة بتتضاف لإجمالي البند وللمنفذ وللنسبة، مش بتتخصم من رصيد العميل،
+/* توريد العميل: مجموع دفعات البند المعلّمة توريد عميل (payments[].clientSupply)، قيمة بتتضاف لإجمالي البند وللمنفذ وللنسبة، مش بتتخصم من رصيد العميل،
    ومش مستحقة لأي مورد. لو البند متعلّم توريد عميل كامل، القيمة الإضافية بتتجاهل. */
+function clientSupplyEntries(item) {
+  return Array.isArray(item?.payments) ? item.payments.filter(p => p && p.clientSupply) : [];
+}
 function getClientSupplyValue(item) {
-  return (item && !item.clientSupply) ? Math.max(0, Number(item.clientSupplyValue) || 0) : 0;
+  if(!item || item.clientSupply) return 0;
+  const fromEntries = clientSupplyEntries(item).reduce((a,p) => a + Math.max(0, Number(p.amount)||0), 0);
+  // قيمة قديمة (clientSupplyValue) لسه بتتقرا عشان مفيش رقم يتحرك
+  return fromEntries + Math.max(0, Number(item.clientSupplyValue) || 0);
 }
 /* إجمالي البند = الخامات + المصنعية + توريد العميل */
 function getItemLineTotal(type, item, index) {
