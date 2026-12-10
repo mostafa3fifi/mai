@@ -2635,7 +2635,7 @@ window.autofillItemsFromHasrat = async function() {
   // ══════════════════════════════════════════════════════
 
   const sp = (typeof getHasratSpecs === 'function') ? getHasratSpecs() : {};
-  const spaces = p.spaces || [];
+  const spaces = spacesInOrder(p.spaces || []);
   const totalFloor = spaces.reduce((s,sp2) => s + ((sp2.length||0)/100*(sp2.width||0)/100), 0);
   const totalWall  = totalFloor * 3.5;
   const paintArea  = totalWall;
@@ -4394,7 +4394,7 @@ function fanHasratHtml(spaces, projHeightM){
 function renderHasratTab(body) {
   const sp = getHasratSpecs();
   const p = currentProjectData;
-  const spaces = p.spaces || [];
+  const spaces = spacesInOrder(p.spaces || []);
   const projHeight = p.height !== undefined ? p.height / 100 : sp.defaultWallHeightCm / 100;
   const groutLabels = Object.fromEntries(Object.keys(getHasratGroutTypes()).map(k => [k, hasratGroutLabel(k)]));
   const clipLabels = Object.fromEntries(Object.keys(getHasratClipTypes()).map(k => [k, hasratClipLabel(k)]));
@@ -4457,7 +4457,7 @@ function renderHasratTab(body) {
   </div>
 
   ${(() => {
-    const spaces = p.spaces || [];
+    const spaces = spacesInOrder(p.spaces || []);
     if(!spaces.length) return '';
     return `<div class="d-card">
       <div class="d-card-title">🚫 سقف مش هيتمحر</div>
@@ -6111,12 +6111,36 @@ window.printHasrat = function() {
   win.document.close();
 };
 
+// ترتيب الفراغات الثابت: ريسبشن، ليفينج، حمام، الغرف، ماستر، حمام ضيوف، حمام، مطبخ، طرقة، بلكونة
+const SPACE_ORDER_RULES = [
+  [/ريسبشن|استقبال|reception/i, 10],
+  [/ليفينج|معيشة|living/i, 20],
+  [/ماستر|master/i, 40],
+  [/غرفة|اوضة|أوضة|room/i, 30],
+  [/ضيوف|guest/i, 50],
+  [/حمام|bath/i, 60],
+  [/مطبخ|kitchen/i, 70],
+  [/طرق|كوريدور|corridor/i, 80],
+  [/بلكون|balcon/i, 90]
+];
+function spaceOrderRank(sp){
+  const name = String(sp?.name || '');
+  for(const [re, rank] of SPACE_ORDER_RULES) if(re.test(name)) return rank;
+  const byType = {reception:10, room:30, bathroom:60, kitchen:70, balcony:90};
+  return byType[sp?.type] || 95;
+}
+function spacesInOrder(arr){
+  return (Array.isArray(arr) ? arr.slice() : [])
+    .map((sp,i)=>({sp,i,rank:spaceOrderRank(sp)}))
+    .sort((a,b)=> a.rank - b.rank || a.i - b.i)
+    .map(x=>x.sp);
+}
 function renderSpacesTab(body) {
   const p = currentProjectData;
   const isAdmin = currentRole === 'admin';
   const isEngineer = currentRole === 'engineer';
   const canEdit = isAdmin || (isEngineer && (currentEngineer?.permissions?.canEditSpaces !== false));
-  const spaces = p.spaces || [];
+  const spaces = spacesInOrder(p.spaces || []);
   const pendingSpaces = p.pendingSpaces || null; // engineer pending changes
   const height = p.height !== undefined ? p.height : 280;
 
@@ -6379,7 +6403,7 @@ window.saveHeight = (val) => {
 
 window.openSpacesReport = () => {
   const p = currentProjectData;
-  const spaces = p.spaces || [];
+  const spaces = spacesInOrder(p.spaces || []);
   const heightCm = p.height !== undefined ? p.height : 280;
   const height = heightCm / 100; // convert to meters for calculations
 
