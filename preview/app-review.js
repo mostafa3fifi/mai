@@ -1439,9 +1439,6 @@ function renderAccountsTab(body) {
   const totalPendingCost   = finishPendingCost   + furnPendingCost;
   // توريد العميل: قيمته ما تتخصمش من رصيد العميل، لكنها تفضل في حساب النسبة
   const clientSupplyExecCost = finishSupplyExec + furnSupplyExec;
-  const clientBalance = clientPaid - (totalCompletedCost + totalPartialCost - clientSupplyExecCost) + clientReturnsCredit(p);
-  const balanceColor = clientBalance >= 0 ? '#059669' : '#dc2626';
-  const balanceLabel = clientBalance >= 0 ? 'رصيد للعميل' : 'مديونية على العميل';
 
   // نسب الإشراف والتنفيذ (قابلة للتعديل لكل مشروع)
   const finishSupRate = parseFloat(p.meta?.finishSupRate ?? 0.20);
@@ -1451,6 +1448,12 @@ function renderAccountsTab(body) {
   const finishSupCurrent = finishActiveCost * finishSupRate;
   const furnSupCurrent   = furnActiveCost   * furnSupRate;
   const totalSupCurrent  = finishSupCurrent + furnSupCurrent;
+
+  // رصيد العميل: في وضع «من الدفعات» النسبة كاملة بتتخصم منه مرة واحدة
+  const clientBalance = clientPaid - (totalCompletedCost + totalPartialCost - clientSupplyExecCost)
+    + clientReturnsCredit(p) - supBalanceDeduction(p, totalSupCurrent);
+  const balanceColor = clientBalance >= 0 ? '#059669' : '#dc2626';
+  const balanceLabel = clientBalance >= 0 ? 'رصيد للعميل' : 'مديونية على العميل';
   const finishSupTotal   = finishTotal * finishSupRate;
   const furnSupTotal     = furnTotal   * furnSupRate;
   const totalSupTotal    = finishSupTotal + furnSupTotal;
@@ -1466,9 +1469,9 @@ function renderAccountsTab(body) {
   // نسبة الإنجاز
   const pct = p.meta?.progress || 0;
 
-  // النسبة — المحصل والمتبقي
-  const supCollected = p.meta?.supCollected || 0;
-  const supRemaining = Math.max(totalSupCurrent - supCollected, 0);
+  // النسبة — المحصّلة والمتبقي (وضع «من الدفعات» بيدي النسبة كاملة ومفيش متبقي)
+  const supCollected = supCollectedOf(p, totalSupCurrent);
+  const supRemaining = supRemainingOf(p, totalSupCurrent);
 
   // المطلوب من العميل = البنود المعلقة + المتبقي من النسبة
   const scheduledDue = getScheduledPaymentDue(p);
@@ -1593,7 +1596,7 @@ function renderAccountsTab(body) {
         ${sCard(fmt(finishSupCurrent), `إشراف تشطيبات حالي (${Math.round(finishSupRate*100)}%)`, 'var(--gold)')}
         ${sCard(fmt(furnSupCurrent), `إشراف فرش حالي (${Math.round(furnSupRate*100)}%)`, 'var(--gold)')}
         ${sCard(fmt(totalSupCurrent), 'إجمالي النسبة الحالية', 'var(--gold)')}
-        ${sCard(fmt(supCollected), 'المحصل من النسبة', '#059669')}
+        ${sCard(fmt(supCollected), 'النسبة المحصّلة', '#059669')}
         ${sCard(fmt(supRemaining), 'المتبقي من النسبة', '#dc2626')}
         ${scheduledDueAmount ? sCard(fmt(scheduledDueAmount), 'دفعة مجدولة مستحقة', '#dc2626') : ''}
         ${sCard(fmt(finishSupTotal), `إشراف تشطيبات إجمالي (${Math.round(finishSupRate*100)}%)`, 'var(--text3)')}
@@ -1694,14 +1697,15 @@ function renderClientAccountsTab(body) {
     else furnPendingCost2+=cost;
   });
 
-  const supCollected = p.meta?.supCollected || 0;
   const totalSupCurrent = finishActiveCost * finishSupRate + furnActiveCost * furnSupRate;
-  const supRemaining = Math.max(totalSupCurrent - supCollected, 0);
+  const supCollected = supCollectedOf(p, totalSupCurrent);
+  const supRemaining = supRemainingOf(p, totalSupCurrent);
   const scheduledDue = getScheduledPaymentDue(p);
   const scheduledDueAmount = scheduledDue.amount || 0;
   const clientDueTotal = finishPendingCost2 + furnPendingCost2 + supRemaining + scheduledDueAmount;
   const clientPaid = p.meta?.clientPaid || 0;
-  const clientBalance = clientPaid - (completedCost + inProgressCost - clientSupplyActiveCost()) + clientReturnsCredit(p);
+  const clientBalance = clientPaid - (completedCost + inProgressCost - clientSupplyActiveCost())
+    + clientReturnsCredit(p) - supBalanceDeduction(p, totalSupCurrent);
   const clientAvailableBalance = Math.max(clientBalance, 0);
   const clientDueAfterBalance = Math.max(clientDueTotal - clientAvailableBalance, 0);
 
@@ -1724,7 +1728,7 @@ function renderClientAccountsTab(body) {
         </div>
         <div class="s-card" style="background:rgba(5,150,105,0.08);">
           <div class="s-val" style="color:#059669;">${fmt(supCollected)}</div>
-          <div class="s-lbl">نسبة إشراف</div>
+          <div class="s-lbl">النسبة المحصّلة</div>
         </div>
         <div class="s-card" style="background:rgba(201,168,76,0.10);">
           <div class="s-val" style="color:var(--gold);">${fmt(supRemaining)}</div>
@@ -1793,7 +1797,10 @@ window.sendWhatsappReport = function() {
   const totalCost = finishTotal + furnTotal;
   const clientPaid = p.meta?.clientPaid || 0;
   const totalActiveCost = finishCompletedCost + furnCompletedCost + finishPartialCost + furnPartialCost;
-  const clientBalance = clientPaid - (totalActiveCost - clientSupplyActiveCost(p)) + clientReturnsCredit(p);
+  const waSupCurrent = (finishCompletedCost + finishPartialCost) * parseFloat(p.meta?.finishSupRate ?? 0.20)
+    + (furnCompletedCost + furnPartialCost) * parseFloat(p.meta?.furnSupRate ?? 0.10);
+  const clientBalance = clientPaid - (totalActiveCost - clientSupplyActiveCost(p))
+    + clientReturnsCredit(p) - supBalanceDeduction(p, waSupCurrent);
   const balanceLabel = clientBalance >= 0 ? '✅ رصيد لصالح العميل' : '⚠️ رصيد مدين على العميل';
   const pct = p.meta?.progress || 0;
   const fmtNum = n => Math.round(n||0).toLocaleString('ar-EG-u-nu-latn');
@@ -1852,20 +1859,24 @@ function renderOverviewTab(body) {
 
   // رصيد العميل = Client Payments - (البنود المكتملة + البنود قيد التنفيذ)
   let completedCost = 0, inProgressCost = 0;
+  let ovFinishActive = 0, ovFurnActive = 0;
   finishArr.forEach((x,i) => {
     const cost = getItemTotalCost('finish', x, i), lt = getItemLineTotal('finish', x, i);
     const paid = Number(x.paid) || 0;
-    if(paid >= cost && cost > 0) completedCost += lt;
-    else if(paid > 0) inProgressCost += lt;
+    if(paid >= cost && cost > 0) { completedCost += lt; ovFinishActive += lt; }
+    else if(paid > 0) { inProgressCost += lt; ovFinishActive += lt; }
   });
   furnArr.forEach((x,i) => {
     const cost = getItemTotalCost('furn', x, i), lt = getItemLineTotal('furn', x, i);
     const paid = Number(x.paid) || 0;
-    if(paid >= cost && cost > 0) completedCost += lt;
-    else if(paid > 0) inProgressCost += lt;
+    if(paid >= cost && cost > 0) { completedCost += lt; ovFurnActive += lt; }
+    else if(paid > 0) { inProgressCost += lt; ovFurnActive += lt; }
   });
   const activeBndsCost = completedCost + inProgressCost;
-  const clientBalance = clientPaid - (activeBndsCost - clientSupplyActiveCost(p)) + clientReturnsCredit(p);
+  const ovSupCurrent = ovFinishActive * parseFloat(p.meta?.finishSupRate ?? 0.20)
+    + ovFurnActive * parseFloat(p.meta?.furnSupRate ?? 0.10);
+  const clientBalance = clientPaid - (activeBndsCost - clientSupplyActiveCost(p))
+    + clientReturnsCredit(p) - supBalanceDeduction(p, ovSupCurrent);
   const balanceColor = clientBalance >= 0 ? '#059669' : '#dc2626';
   const balanceLabel = clientBalance >= 0 ? 'رصيد العميل' : 'رصيد مدين';
   const scheduledDue = getScheduledPaymentDue(p);
@@ -1962,8 +1973,8 @@ function renderOverviewTab(body) {
       finishArr.forEach((x,i)=>{const c=getItemTotalCost('finish',x,i),lt=getItemLineTotal('finish',x,i),pd=Number(x.paid)||0;if(pd>=c&&c>0)finishActiveCost2+=lt;else if(pd>0)finishActiveCost2+=lt;else{finishPendingCost2+=c;finishPendingItems.push({...x,cost:c});}});
       furnArr.forEach((x,i)=>{const c=getItemTotalCost('furn',x,i),lt=getItemLineTotal('furn',x,i),pd=Number(x.paid)||0;if(pd>=c&&c>0)furnActiveCost2+=lt;else if(pd>0)furnActiveCost2+=lt;else{furnPendingCost2+=c;furnPendingItems.push({...x,cost:c});}});
       const totalSupCur2 = finishActiveCost2*finishSupRate + furnActiveCost2*furnSupRate;
-      const supCollected2 = p.meta?.supCollected||0;
-      const supRemaining2 = Math.max(totalSupCur2 - supCollected2, 0);
+      const supCollected2 = supCollectedOf(p, totalSupCur2);
+      const supRemaining2 = supRemainingOf(p, totalSupCur2);
       const scheduledDue2 = getScheduledPaymentDue(p);
         const clientDueTotal2 = finishPendingCost2 + furnPendingCost2 + supRemaining2 + (scheduledDue2.amount||0);
       const clientAvailableBalance2 = Math.max(clientBalance, 0);
@@ -7220,8 +7231,12 @@ function renderInfoTab(body) {
   (p.finish||[]).forEach(x=>{const c=x.cost||0,pd=x.paid||0;if(pd>=c&&c>0)fAct+=c;else if(pd>0)fAct+=c;});
   (p.furn||[]).forEach(x=>{const c=x.cost||0,pd=x.paid||0;if(pd>=c&&c>0)nAct+=c;else if(pd>0)nAct+=c;});
   const totalSupNow = fAct*fsr + nAct*fnsr;
-  const supColl = m.supCollected||0;
-  const supRem = Math.max(totalSupNow - supColl, 0);
+  const supFromPay = supFromPayments(p);
+  const supColl = supCollectedOf(p, totalSupNow);
+  const supRem = supRemainingOf(p, totalSupNow);
+  const supCollAttrs = supFromPay
+    ? 'readonly style="background:var(--cream3);color:var(--gold);font-weight:700;"'
+    : "oninput=\"saveMeta('supCollected',this.value)\"";
   body.innerHTML = `
     <div class="d-card">
       <div class="d-card-title">بيانات المشروع</div>
@@ -7261,12 +7276,22 @@ function renderInfoTab(body) {
         <div class="i-group"><label>نسبة المكتب للفرش %</label><input type="number" id="i-nsr" value="${furnSupRateDisplay}" min="0" max="100" oninput="saveMeta('furnSupRate',(parseFloat(this.value)||0)/100)"></div>
       </div>
       <div class="info-row">
+        <div class="i-group"><label>طريقة تحصيل النسبة</label>
+          <select id="i-supmode" onchange="saveMeta('supMode',this.value);renderInfoTab(document.getElementById('dashBody'))">
+            <option value="separate" ${supFromPay?'':'selected'}>منفصلة — أنا أسجل القيمة والتاريخ</option>
+            <option value="payments" ${supFromPay?'selected':''}>من الدفعات — النسبة كاملة وتتخصم من رصيد العميل</option>
+          </select>
+        </div>
         <div class="i-group"><label>إجمالي النسبة الحالية (محسوب)</label><input readonly value="${fmt(totalSupNow)}" style="background:var(--cream3);color:var(--gold);font-weight:700;"></div>
-        <div class="i-group"><label>إجمالي المحصل نسبة (جنيه)</label><input type="number" id="i-supcoll" value="${supColl}" min="0" oninput="saveMeta('supCollected',this.value)" placeholder="0"></div>
+      </div>
+      <div class="info-row">
+        <div class="i-group"><label>النسبة المحصّلة (جنيه)</label><input type="number" id="i-supcoll" value="${supColl}" min="0" ${supCollAttrs} placeholder="0"></div>
+        ${supFromPay ? '' : `<div class="i-group"><label>تاريخ التحصيل</label><input value="${m.supCollectedDate||''}" placeholder="dd/mm/yyyy" oninput="saveMeta('supCollectedDate',this.value)"></div>`}
       </div>
       <div class="info-row">
         <div class="i-group"><label>المتبقي من النسبة (محسوب)</label><input readonly value="${fmt(supRem)}" style="background:var(--cream3);color:${supRem>0?'#dc2626':'#059669'};font-weight:700;"></div>
       </div>
+      <div style="font-size:11px;color:var(--text3);line-height:1.7;padding:0 4px 6px;">${supFromPay ? 'في وضع «من الدفعات» النسبة كاملة على البنود المنفذة وبتتخصم من رصيد العميل مرة واحدة، فمفيش متبقي عليها.' : 'في وضع «منفصلة» النسبة بتتسجل بالقيمة والتاريخ اللي بتكتبهم، والمتبقي = النسبة الحالية − المحصّل.'}</div>
     </div>
     <div class="d-card" style="border-color:rgba(201,168,76,0.3);margin-top:8px;">
       <div class="d-card-title" style="color:var(--gold);">🏗️ المهندس المسؤول (يظهر للعميل)</div>
@@ -7620,7 +7645,7 @@ function sendWhatsappReport() {
   const finishActive = (p.finish||[]).filter(x=>(x.paid||0)>0).reduce((s,x)=>s+(x.cost||0),0);
   const furnActive = (p.furn||[]).filter(x=>(x.paid||0)>0).reduce((s,x)=>s+(x.cost||0),0);
   const totalSup = finishActive*projFinishRate + furnActive*projFurnRate;
-  const supRem = Math.max(totalSup - (p.meta?.supCollected||0), 0);
+  const supRem = supRemainingOf(p, totalSup);
   const due = Math.max(finishPending + furnPending + supRem - clientPaid, 0);
   const msg = [
     `Client Report — ${p.meta?.name||'Project'}`,
@@ -7681,8 +7706,8 @@ function openReport(type) {
   const finishActiveCost = finishCompletedCost + finishPartialCost;
   const furnActiveCost   = furnCompletedCost   + furnPartialCost;
   const totalSupervision = finishActiveCost * projFinishRate + furnActiveCost * projFurnRate;
-  const supCollectedRpt = p.meta?.supCollected || 0;
-  const supRemainingRpt = Math.max(totalSupervision - supCollectedRpt, 0);
+  const supCollectedRpt = supCollectedOf(p, totalSupervision);
+  const supRemainingRpt = supRemainingOf(p, totalSupervision);
   const showSupervisionSummary = window._showSupervisionInReport && !isEngineerReport && !isClientReport;
   const scheduledDueRpt = getScheduledPaymentDue(p);
   const scheduledDueAmountRpt = scheduledDueRpt.amount || 0;
@@ -7731,7 +7756,7 @@ function openReport(type) {
       </div>
       ${showSupervisionSummary ? `
       <div class="rpt-row" style="border-top:1px solid var(--cream3);padding-top:8px;margin-top:4px;"><span style="font-size:12px;">نسبة الإشراف والتنفيذ (إجمالي)</span><span style="color:var(--gold);">${fmt(totalSupervision)}</span></div>
-      <div class="rpt-row"><span style="font-size:12px;">المحصل من النسبة</span><span style="color:#059669;">${fmt(supCollectedRpt)}</span></div>
+      <div class="rpt-row"><span style="font-size:12px;">النسبة المحصّلة</span><span style="color:#059669;">${fmt(supCollectedRpt)}</span></div>
       <div class="rpt-row"><span style="font-size:12px;">المتبقي من النسبة</span><span style="color:#dc2626;">${fmt(supRemainingRpt)}</span></div>
       ` : ''}
       <div class="rpt-row" style="border-top:1px solid var(--cream3);padding-top:8px;margin-top:4px;">
@@ -7817,7 +7842,7 @@ function openReport(type) {
     <div style="font-size:13px;font-weight:900;color:var(--gold);margin:14px 0 8px;border-bottom:1px solid var(--cream3);padding-bottom:6px;">📐 نسبة الإشراف والتنفيذ</div>
     <div class="rpt-summary" style="margin-bottom:12px;">
       <div class="rpt-row"><span>إجمالي النسبة (على البنود المنفذة)</span><span style="color:var(--gold);font-weight:900;">${fmt(totalSupervision)}</span></div>
-      <div class="rpt-row"><span>المحصل من النسبة</span><span style="color:#059669;font-weight:700;">${fmt(supCollectedRpt)}</span></div>
+      <div class="rpt-row"><span>النسبة المحصّلة</span><span style="color:#059669;font-weight:700;">${fmt(supCollectedRpt)}</span></div>
       <div class="rpt-row"><span>المتبقي من النسبة</span><span style="color:#dc2626;font-weight:700;">${fmt(supRemainingRpt)}</span></div>
       <div style="font-size:11px;color:var(--text3);padding:4px 0;">النسب: تشطيبات ${Math.round(projFinishRate*100)}% | فرش ${Math.round(projFurnRate*100)}%</div>
     </div>
@@ -7911,8 +7936,8 @@ function openWeeklyReport() {
   const finishAct=(finishComp.reduce((s,x)=>s+getItemLineTotal('finish',x,(p.finish||[]).indexOf(x)),0))+(finishPart.reduce((s,x)=>s+getItemLineTotal('finish',x,(p.finish||[]).indexOf(x)),0));
   const furnAct=(furnComp.reduce((s,x)=>s+getItemLineTotal('furn',x,(p.furn||[]).indexOf(x)),0))+(furnPart.reduce((s,x)=>s+getItemLineTotal('furn',x,(p.furn||[]).indexOf(x)),0));
   const totalSup=finishAct*projFinishRate+furnAct*projFurnRate;
-  const supColl=p.meta?.supCollected||0;
-  const supRem=Math.max(totalSup-supColl,0);
+  const supColl=supCollectedOf(p, totalSup);
+  const supRem=supRemainingOf(p, totalSup);
   const pendingCost2=(finishPend.reduce((s,x)=>s+getItemTotalCost('finish',x,(p.finish||[]).indexOf(x)),0))+(furnPend.reduce((s,x)=>s+getItemTotalCost('furn',x,(p.furn||[]).indexOf(x)),0));
   const scheduledDueWeek = getScheduledPaymentDue(p);
   const clientDue=Math.max(pendingCost2+supRem+(scheduledDueWeek.amount||0)-clientPaid,0);
@@ -9017,6 +9042,13 @@ function clientReturnsCredit(p){
   });
   return out;
 }
+/* النسبة (قراره 9 ديسمبر 10:51م): «من الدفعات» = النسبة كاملة على البنود المنفذة، وبتتخصم من
+   رصيد العميل مرة واحدة، فمفيش متبقي عليها. «منفصلة» = هو اللي بيسجل القيمة والتاريخ، ومفيش خصم.
+   اللي مش محدد بيتعامل «منفصلة» عشان أرقام المشاريع القديمة ما تتغيرش. */
+function supFromPayments(p){ return String((p && p.meta && p.meta.supMode) || '') === 'payments'; }
+function supCollectedOf(p, current){ return supFromPayments(p) ? (Number(current)||0) : (Number(p && p.meta && p.meta.supCollected)||0); }
+function supRemainingOf(p, current){ return supFromPayments(p) ? 0 : Math.max((Number(current)||0) - supCollectedOf(p, current), 0); }
+function supBalanceDeduction(p, current){ return supFromPayments(p) ? (Number(current)||0) : 0; }
 function contractBoxHtml(type, item, index){
   const ct = itemContract(type, item, index);
   if(!ct.agreed && !ct.paid) return '';
@@ -9423,6 +9455,14 @@ window.addCrewPayment = async (i) => {
   if(!amount||amount<=0) { toast('أدخل مبلغ صحيح','error'); return; }
   const c = (currentProjectData.crew||[])[i];
   if(!c) return;
+  // نفس حماية التطبيق: دفعة تعدّي التعاقد بتتأكد قبل ما تتسجل
+  const ctrNow = crewContract(c);
+  if(ctrNow.agreed > 0 && ctrNow.paid + amount > ctrNow.agreed){
+    const overAmt = ctrNow.paid + amount - ctrNow.agreed;
+    const ok = confirm('الدفعة أكبر من التعاقد.\n\nالمدفوع للمقاول بعد الدفعة دي ' + fmt(ctrNow.paid + amount)
+      + ' ج، والتعاقد ' + fmt(ctrNow.agreed) + ' ج — زيادة ' + fmt(overAmt) + ' ج.\n\nتسجلها زي ما هي؟');
+    if(!ok) return;
+  }
   if(!c.payments) c.payments = [];
   const dateObj = new Date(date);
   const displayDate = dateObj.toLocaleDateString('ar-EG-u-nu-latn',{year:'numeric',month:'long',day:'numeric'});
