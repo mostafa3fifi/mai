@@ -520,26 +520,48 @@ window.forgetDevice = forgetDevice;
 // ══════════════════════════════════════
 // ADMIN DASHBOARD — PROJECTS LIST
 // ══════════════════════════════════════
-// آخر المشاريع اللي بتتزار بشكل متكرر
-const PROJ_VISITS_KEY = 'mai_proj_visits_v1';
-function projVisitLog(){ try{ return JSON.parse(localStorage.getItem(PROJ_VISITS_KEY)||'{}'); }catch(e){ return {}; } }
-function recordProjectVisit(id){
-  if(!id) return;
-  const log = projVisitLog();
-  const e = log[id] || {n:0, last:0};
-  e.n = (Number(e.n)||0) + 1;
-  e.last = Date.now();
-  log[id] = e;
-  try{ localStorage.setItem(PROJ_VISITS_KEY, JSON.stringify(log)); }catch(err){}
+// زيارات المشاريع: سجل مشترك في audit_log بنفس شكل التطبيق
+async function fetchRecentRepeatProjects(projects, limit){
+  limit = limit || 3;
+  try{
+    if(!fb || !fb.db || !fb.where) return [];
+    const q = fb.query(fb.collection(fb.db,'audit_log'), fb.where('action','==','project_open'), fb.limit(1000));
+    const snap = await fb.getDocs(q);
+    const byId = new Map();
+    snap.docs.forEach(d => {
+      const v = d.data() || {};
+      if(v.action !== 'project_open') return;
+      const id = v.projectId;
+      if(!id) return;
+      const cur = byId.get(id) || {n:0, last:0};
+      cur.n = cur.n + 1;
+      cur.last = Math.max(cur.last, Number(v.at)||0);
+      byId.set(id, cur);
+    });
+    const byProj = new Map((projects||[]).map(p => [p.id, p]));
+    return [...byId.entries()]
+      .filter(([id]) => byProj.has(id))
+      .map(([id, c]) => ({p: byProj.get(id), n: c.n, last: c.last}))
+      .filter(x => x.n >= 2)
+      .sort((a,b) => (b.n - a.n) || (b.last - a.last))
+      .slice(0, limit);
+  }catch(e){ console.warn('audit_log read failed', e); return []; }
 }
-function recentRepeatProjects(projects, limit){
-  const log = projVisitLog();
-  return (Array.isArray(projects)?projects:[]).map(p => {
-    const local = log[p.id] || {};
-    const remoteN = Number(p.meta?.openCount ?? p.meta?.visits ?? 0) || 0;
-    const remoteLast = Number(p.meta?.lastOpenedAt ?? 0) || 0;
-    return {p, n: Math.max(Number(local.n)||0, remoteN), last: Math.max(Number(local.last)||0, remoteLast)};
-  }).filter(x => x.n >= 2).sort((a,b) => b.last - a.last).slice(0, limit||3);
+function logProjectOpenWeb(id, p){
+  try{
+    const u = fb && fb.auth && fb.auth.currentUser;
+    if(!u || !id) return;
+    fb.addDoc(fb.collection(fb.db,'audit_log'), {
+      at: Date.now(),
+      actor: u.uid,
+      actorName: String(u.email || 'Admin').slice(0,120),
+      role: currentRole || 'admin',
+      action: 'project_open',
+      target: String(p?.meta?.name || '').slice(0,200),
+      projectId: id,
+      platform: 'web'
+    }).catch(()=>{});
+  }catch(e){}
 }
 async function showAdminDashboard() {
   document.getElementById('backBtnRight').style.display = 'none';
@@ -596,7 +618,7 @@ async function showAdminDashboard() {
 
   const doneCount = projects.filter(p => (Number(p.meta?.progress)||0) >= 100).length;
   const activeCount = projects.length - doneCount;
-  const recent = recentRepeatProjects(projects, 3);
+  const recent = await fetchRecentRepeatProjects(projects, 3);
   const recentHtml = recent.length ? `
     <div style="margin:0 0 18px;">
       <div style="font-size:13px;font-weight:900;color:var(--gold);margin-bottom:8px;">🔁 آخر ٣ مشاريع بزيارات متكررة</div>
@@ -1236,7 +1258,7 @@ function openCompanyManagerModal() { openAdminManagerModal(); }
 // ADMIN PROJECT VIEW
 // ══════════════════════════════════════
 async function openAdminProject(id, p) {
-  recordProjectVisit(id);
+  logProjectOpenWeb(id, p);
   currentProjectId = id; currentProjectData = p;
   // تهيئة الباب المصفح لو مش موجود
   if(!currentProjectData.armoredDoor) {
