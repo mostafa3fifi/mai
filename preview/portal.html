@@ -1894,6 +1894,16 @@ html[data-theme=dark] .nav-logo img{filter:none!important;}
 html[data-theme=dark] .signin .hero img{filter:invert(1);}
 html[data-theme=dark] .signin input:focus{background:var(--cream2);}
 html[data-theme=dark] .mobile-nav-drawer{background:var(--cream);}
+html[data-theme=dark]{--ok:#3ecf8e;--ok-soft:rgba(62,207,142,.12);--warn:#f5b042;--warn-soft:rgba(245,176,66,.13);--bad:#f87171;--bad-soft:rgba(248,113,113,.12);}
+html[data-theme=dark] .btn-yes{background:#0f7a4d;color:#fff;}
+html[data-theme=dark] .btn-no{background:transparent;border-color:rgba(248,113,113,.5);}
+html[data-theme=dark] .btn-out{background:transparent;}
+html[data-theme=dark] .dialog{background:var(--white);border:1px solid var(--cream3);}
+html[data-theme=dark] .banner.demo{color:var(--gold-lt);}
+html[data-theme=dark] .banner.info{color:var(--text2);}
+html[data-theme=dark] .foot a,html[data-theme=dark] .client-note a{color:var(--gold-lt);}
+html[data-theme=dark] .tab[aria-selected="true"]{color:var(--gold-lt);}
+html[data-theme=dark] .frame-wrap{border-color:var(--cream3);}
 .tool-btn{background:transparent;border:1.5px solid var(--cream3);color:var(--text2);height:36px;min-width:36px;padding:0 11px;border-radius:20px;font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;line-height:1;}
 .tool-btn:hover{border-color:var(--gold);color:var(--gold-dk);}
 html[data-theme=dark] .tool-btn:hover{color:var(--gold-lt);}
@@ -2005,6 +2015,89 @@ html[dir=ltr] .nav-links a::after{transform-origin:left;}
 <script>
 (function(){
 var EN={
+'🏠 نظرة عامة':"🏠 Overview",
+'🏗️ المراحل':"🏗️ Stages",
+'📦 التوريدات':"📦 Supplies",
+'💳 دفعاتي':"💳 My payments",
+'📷 الصور':"📷 Photos",
+'🧾 اختياراتي':"🧾 My selections",
+'✅ موافقاتي':"✅ My approvals",
+'معاينة الشكل':"Layout preview",
+'بيانات تجريبية.':"Sample data.",
+'مرحباً':"Welcome",
+'🏗️ المهندس المسؤول':"🏗️ Engineer in charge",
+'نسبة الإنجاز':"Progress",
+'اللي مستني موافقتك':"Waiting for your approval",
+'بند مستني موافقتك':"item(s) waiting for your approval",
+'مفيش حاجة مستنية موافقتك دلوقتي':"Nothing is waiting for your approval right now",
+'افتح البنود':"Open items",
+'ملخص':"Summary",
+'المراحل المعتمدة للعرض':"Stages shown to you",
+'إجمالي المدفوع':"Total paid",
+'🪟 التشطيبات':"🪟 Finishing",
+'🛋️ الفرش':"🛋️ Furnishing",
+'مكتمل':"Complete",
+'شغال':"In progress",
+'لسه':"Not started",
+'التكلفة':"Cost",
+'المدفوع':"Paid",
+'المتبقي':"Remaining",
+'الكمية:':"Quantity:",
+'مفيش مراحل معتمدة للعرض لحد الآن':"No stages are shown yet",
+'مصنعية':"Labour",
+'مادة':"Material",
+'مفيش توريدات معتمدة للعرض لحد الآن':"No supplies are shown yet",
+'✓ أنت موافق على البند ده':"✓ You approved this item",
+'✕ أنت رافض البند ده':"✕ You rejected this item",
+'مستني موافقتك':"Waiting for your approval",
+'ملاحظتك:':"Your note:",
+'مش موافق':"Reject",
+'موافق':"Approve",
+'موافقة':"Approval",
+'رفض':"Rejection",
+'تقدر تضيف ملاحظة لو حابب.':"You can add a note if you like.",
+'هنسجل إنك مش موافق على البند ده. اكتب سبب الرفض عشان المكتب يظبطه.':"We will record that you do not approve this item. Write the reason so the office can fix it.",
+'تأكيد الموافقة':"Confirm approval",
+'تأكيد الرفض':"Confirm rejection",
+'ملاحظة (اختياري)':"Note (optional)",
+'إلغاء':"Cancel",
+'تأكيد':"Confirm",
+'دي معاينة ببيانات تجريبية':"This is a preview with sample data",
+'اتسجلت موافقتك':"Your approval was recorded",
+'اتسجل رفضك':"Your rejection was recorded",
+'مش قادر أسجل ده دلوقتي، جرب تاني':"Can’t record that right now. Please try again.",
+'اختياراتك اتحفظت':"Your selections were saved",
+'الاختيارات مقفولة. ابعت طلب للمكتب لو عايز تغيّرها':"Selections are locked. Send the office a request to change them.",
+'مش قادر أحفظ دلوقتي، جرب تاني':"Can’t save right now. Please try again.",
+'طلبك راح للمكتب':"Your request was sent to the office",
+'مش قادر أبعت الطلب دلوقتي، جرب تاني':"Can’t send the request right now. Please try again.",
+'اختار حاجة الأول':"Choose something first",
+'توريد':"Supply",
+'مرحلة':"Stage",
+'✓ موافقة':"✓ Approved",
+'✕ رفض':"✕ Rejected",
+'لسه ماوافقتش على حاجة':"You haven’t approved anything yet",
+'موافقاتي':"My approvals",
+'حساباتي مع المكتب':"My account with the office",
+'رصيد ليك':"Credit balance",
+'رصيد مدين':"Amount due",
+'لا توجد دفعات مسجلة':"No payments recorded",
+'دفعة':"Payment",
+'لا توجد صور بعد':"No photos yet",
+'صورة من المشروع':"Project photo",
+'اختيارات التأسيس':"Setup selections",
+'مشروع بدون اسم':"Untitled project",
+'ج.م':"EGP",
+'التعديل مفتوح لك الآن':"Editing is open for you now",
+'غيّر اللي تحبه، وكل تغيير بيتحفظ لوحده.':"Change what you like. Every change saves by itself.",
+'اختياراتك محفوظة ومقفولة':"Your selections are saved and locked",
+'طلبك وصل للمكتب ومستني الموافقة.':"Your request reached the office and is waiting for approval.",
+'لو عايز تغيّرها، ابعت طلب للمكتب وهما هيفتحوا التعديل لك.':"To change them, send the office a request and they will open editing for you.",
+'اطلب تعديل اختياراتي':"Request to edit my selections",
+'الاختيارات بتتقفل بعد أول حفظ':"Selections lock after the first save",
+'لو عايز تغيّرها بعد كده، المكتب بيفتحها لك.':"To change them later, the office will open them for you.",
+'حفظ اختياراتي':"Save my selections",
+'مصطفى عفيفي للتشطيبات والديكور ·':"Mostafa Afifi Finishing & Decor ·",
 'خدماتنا':'Services','أعمالنا':'Our work','مناطق الخدمة':'Areas we serve','تواصل':'Contact','دخول العملاء':'Client sign-in','واتساب':'WhatsApp','خروج':'Sign out',
 'اكتب كود المشروع اللي المكتب أعطاه لك.':'Enter the project code the office gave you.','كود المشروع':'Project code','تذكرني':'Remember me','دخول':'Sign in','جارٍ الدخول…':'Signing in…',
 'الكود مش شغال أو مش معاك؟':'Code not working, or you don\u2019t have one?','اتصال':'Call','واتساب 01115611777':'WhatsApp 01115611777',
@@ -2026,7 +2119,7 @@ var EN={
 var d=document.documentElement,store=new WeakMap(),attrs=new WeakMap();
 function lang(){return d.lang==='en'?'en':'ar';}
 window.tr=function(a){return lang()==='en'&&EN[a]?EN[a]:a;};
-var ROOTS=['#navbar','#mobileNavDrawer','.client-head','#viewSignin','.contact-card','.client-note','footer','#welcomeToast'];
+var ROOTS=['#dlg','#viewApp .foot','#navbar','#mobileNavDrawer','.client-head','#viewSignin','.contact-card','.client-note','footer','#welcomeToast'];
 function walk(root){
   var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n,list=[];
   while((n=w.nextNode()))list.push(n);
@@ -2052,7 +2145,7 @@ document.addEventListener('DOMContentLoaded',function(){
   document.getElementById('btnTheme').addEventListener('click',function(){window.maiTheme.toggle();});
   document.getElementById('btnLang').addEventListener('click',function(){
     var n=lang()==='en'?'ar':'en';try{localStorage.setItem('mai_lang',n);}catch(e){}
-    d.lang=n;d.dir=n==='en'?'ltr':'rtl';apply();
+    d.lang=n;d.dir=n==='en'?'ltr':'rtl';apply();if(window.maiRerender)window.maiRerender();
   });
   document.querySelector('.client-body').style.setProperty('--plan-img','url("'+(window.MAI_LOGIN_PLAN||'preview/login-plan.svg')+'")');
 });
@@ -2139,7 +2232,7 @@ const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const money = v => {
   const n = Math.round(num(v)), s = Math.abs(n).toString(), out = [];
   for (let i = 0; i < s.length; i++) { if (i && (s.length - i) % 3 === 0) out.push(','); out.push(s[i]); }
-  return (n < 0 ? '-' : '') + out.join('') + ' ج.م';
+  return (n < 0 ? '-' : '') + out.join('') + ' ' + tr('ج.م');
 };
 const str = v => String(v == null ? '' : v).trim();
 
@@ -2157,7 +2250,7 @@ const items  = (p, type) => Array.isArray(p && p[type]) ? p[type].filter(x => x 
 const approved = (p, type) => items(p, type).filter(x => x.clientApproved === true);
 const perms = p => (p && p.meta && p.meta.clientPerms) || {};
 const on = (p, k) => perms(p)[k] !== false;
-const projectName = p => str(p?.meta?.name) || 'مشروع بدون اسم';
+const projectName = p => str(p?.meta?.name) || tr('مشروع بدون اسم');
 const clientName  = p => str(p?.meta?.clientName);
 const progress    = p => Math.max(0, Math.min(100, num(p?.meta?.progress)));
 // لون شريط نسبة الإنجاز — نفس القاعدة اللي في التطبيق
@@ -2378,13 +2471,13 @@ function showApp() {
 
 function tabDefs() {
   const p = S.p, t = [];
-  t.push({ id: 'overview', label: '🏠 نظرة عامة' });
-  t.push({ id: 'stages',   label: '🏗️ المراحل' });
-  t.push({ id: 'supplies', label: '📦 التوريدات' });
-  if (on(p, 'payments')) t.push({ id: 'payments', label: '💳 دفعاتي' });
-  if (on(p, 'gallery'))  t.push({ id: 'gallery',  label: '📷 الصور' });
-  if (on(p, 'setup'))    t.push({ id: 'choices',  label: '🧾 اختياراتي' });
-  t.push({ id: 'approvals', label: '✅ موافقاتي' });
+  t.push({ id: 'overview', label: tr('🏠 نظرة عامة') });
+  t.push({ id: 'stages',   label: tr('🏗️ المراحل') });
+  t.push({ id: 'supplies', label: tr('📦 التوريدات') });
+  if (on(p, 'payments')) t.push({ id: 'payments', label: tr('💳 دفعاتي') });
+  if (on(p, 'gallery'))  t.push({ id: 'gallery',  label: tr('📷 الصور') });
+  if (on(p, 'setup'))    t.push({ id: 'choices',  label: tr('🧾 اختياراتي') });
+  t.push({ id: 'approvals', label: tr('✅ موافقاتي') });
   return t;
 }
 
@@ -2405,7 +2498,7 @@ function render() {
   if (S.demo) {
     const b = document.createElement('div');
     b.className = 'banner demo';
-    b.innerHTML = '👁️ <div><b>معاينة الشكل</b><br>بيانات تجريبية.</div>';
+    b.innerHTML = `👁️ <div><b>${tr('معاينة الشكل')}</b><br>${tr('بيانات تجريبية.')}</div>`;
     main.innerHTML = '';
     main.appendChild(b);
     const body = document.createElement('div');
@@ -2438,31 +2531,31 @@ function renderOverview(main) {
 
   main.innerHTML = `
     <div class="card">
-      <h2>مرحباً ${esc(clientName(p) || '')}</h2>
+      <h2>${tr('مرحباً')} ${esc(clientName(p) || '')}</h2>
       <div class="muted">${esc(projectName(p))}</div>
     </div>
     ${on(p,'engineer') && (engineer || phone) ? `
     <div class="card">
-      <h2>🏗️ المهندس المسؤول</h2>
+      <h2>${tr('🏗️ المهندس المسؤول')}</h2>
       ${engineer ? `<div style="font-size:15px;font-weight:900">${esc(engineer)}</div>` : ''}
       ${phone ? `<div style="margin-top:4px"><a href="tel:${esc(phone)}" style="font-size:14px;font-weight:800;text-decoration:none">📞 ${esc(phone)}</a></div>` : ''}
     </div>` : ''}
     <div class="card">
-      <h2>نسبة الإنجاز</h2>
+      <h2>${tr('نسبة الإنجاز')}</h2>
       <div class="row">
         <div class="bar" style="flex:1"><i style="width:${progress(p)}%;background:${progColor(progress(p))}"></i></div>
         <div class="big" style="color:${progColor(progress(p))}">${Math.round(progress(p))}%</div>
       </div>
     </div>
     <div class="card">
-      <h2>اللي مستني موافقتك</h2>
-      <div class="muted">${pending ? `<b class="gold" style="font-size:18px">${pending}</b> بند مستني موافقتك` : 'مفيش حاجة مستنية موافقتك دلوقتي'}</div>
-      ${pending ? `<button class="btn-sm btn-out" id="goApprovals" style="margin-top:10px">افتح البنود</button>` : ''}
+      <h2>${tr('اللي مستني موافقتك')}</h2>
+      <div class="muted">${pending ? `<b class="gold" style="font-size:18px">${pending}</b> ${tr('بند مستني موافقتك')}` : tr('مفيش حاجة مستنية موافقتك دلوقتي')}</div>
+      ${pending ? `<button class="btn-sm btn-out" id="goApprovals" style="margin-top:10px">${tr('افتح البنود')}</button>` : ''}
     </div>
     <div class="card">
-      <h2>ملخص</h2>
-      <div class="kv"><span class="muted">المراحل المعتمدة للعرض</span><b>${approved(p,'finish').length + approved(p,'furn').length}</b></div>
-      ${on(p,'payments') ? `<div class="kv"><span class="muted">إجمالي المدفوع</span><b class="good">${money(clientPaid(p))}</b></div>` : ''}
+      <h2>${tr('ملخص')}</h2>
+      <div class="kv"><span class="muted">${tr('المراحل المعتمدة للعرض')}</span><b>${approved(p,'finish').length + approved(p,'furn').length}</b></div>
+      ${on(p,'payments') ? `<div class="kv"><span class="muted">${tr('إجمالي المدفوع')}</span><b class="good">${money(clientPaid(p))}</b></div>` : ''}
     </div>`;
 
   const go = $('goApprovals');
@@ -2476,20 +2569,20 @@ function renderStages(main) {
   for (const type of ['finish', 'furn']) {
     const list = approved(p, type);
     if (!list.length) continue;
-    html += `<h2 style="font-size:15px;margin:16px 2px 10px">${type === 'finish' ? '🪟 التشطيبات' : '🛋️ الفرش'}</h2>`;
+    html += `<h2 style="font-size:15px;margin:16px 2px 10px">${type === 'finish' ? tr('🪟 التشطيبات') : tr('🛋️ الفرش')}</h2>`;
     for (const x of list) {
       const id = str(x.id), cost = num(x.cost), paid = num(x.paid), rem = cost - paid;
       const d = decision(type, id);
-      const st = rem <= 0 ? ['done','مكتمل'] : (paid > 0 ? ['wip','شغال'] : ['todo','لسه']);
+      const st = rem <= 0 ? ['done',tr('مكتمل')] : (paid > 0 ? ['wip',tr('شغال')] : ['todo',tr('لسه')]);
       html += `<div class="item">
         <div class="row"><div class="nm">${esc(x.name || '—')}</div><span class="pill ${st[0]}">${st[1]}</span></div>
-        <div class="ln">التكلفة <b>${money(cost)}</b> · المدفوع <b class="good">${money(paid)}</b> · المتبقي <b class="${rem > 0 ? 'bad' : 'good'}">${money(rem)}</b></div>
-        ${x.qty ? `<div class="ln">الكمية: <b>${esc(x.qty)}</b></div>` : ''}
+        <div class="ln">${tr('التكلفة')} <b>${money(cost)}</b> · ${tr('المدفوع')} <b class="good">${money(paid)}</b> · ${tr('المتبقي')} <b class="${rem > 0 ? 'bad' : 'good'}">${money(rem)}</b></div>
+        ${x.qty ? `<div class="ln">${tr('الكمية:')} <b>${esc(x.qty)}</b></div>` : ''}
         ${approvalRow(type, id, null, d)}
       </div>`;
     }
   }
-  main.innerHTML = html || `<div class="empty">مفيش مراحل معتمدة للعرض لحد الآن</div>`;
+  main.innerHTML = html || `<div class="empty">${tr('مفيش مراحل معتمدة للعرض لحد الآن')}</div>`;
   bindApprovals(main);
 }
 
@@ -2506,31 +2599,31 @@ function renderSupplies(main) {
         const d = decision(type, str(x.id), i);
         html += `<div class="item">
           <div class="row"><div class="nm">${esc(s.name || '—')}</div><b class="gold">${money(s.price)}</b></div>
-          <div class="ln">${s.subType === 'labor' ? 'مصنعية' : 'مادة'}</div>
+          <div class="ln">${s.subType === 'labor' ? tr('مصنعية') : tr('مادة')}</div>
           ${approvalRow(type, str(x.id), i, d)}
         </div>`;
       });
     }
   }
-  main.innerHTML = html || `<div class="empty">مفيش توريدات معتمدة للعرض لحد الآن</div>`;
+  main.innerHTML = html || `<div class="empty">${tr('مفيش توريدات معتمدة للعرض لحد الآن')}</div>`;
   bindApprovals(main);
 }
 
 function approvalRow(type, itemId, lineIndex, d) {
   const dec = d ? str(d.decision) : '';
   const state = dec === 'approved'
-      ? `<div class="state good">✓ أنت موافق على البند ده</div>`
+      ? `<div class="state good">${tr('✓ أنت موافق على البند ده')}</div>`
       : dec === 'rejected'
-      ? `<div class="state bad">✕ أنت رافض البند ده</div>`
-      : `<div class="state muted">مستني موافقتك</div>`;
-  const note = d && str(d.note) ? `<div class="note">ملاحظتك: ${esc(d.note)}</div>` : '';
+      ? `<div class="state bad">${tr('✕ أنت رافض البند ده')}</div>`
+      : `<div class="state muted">${tr('مستني موافقتك')}</div>`;
+  const note = d && str(d.note) ? `<div class="note">${tr('ملاحظتك:')} ${esc(d.note)}</div>` : '';
   const dis = '';
   const line = lineIndex == null ? '' : lineIndex;
   return `<div class="approve">
       ${state}
       <div class="acts">
-        <button class="btn-sm btn-no" data-decide="rejected" data-type="${esc(type)}" data-item="${esc(itemId)}" data-line="${line}"${dis}>مش موافق</button>
-        <button class="btn-sm btn-yes" data-decide="approved" data-type="${esc(type)}" data-item="${esc(itemId)}" data-line="${line}"${dis}>موافق</button>
+        <button class="btn-sm btn-no" data-decide="rejected" data-type="${esc(type)}" data-item="${esc(itemId)}" data-line="${line}"${dis}>${tr('مش موافق')}</button>
+        <button class="btn-sm btn-yes" data-decide="approved" data-type="${esc(type)}" data-item="${esc(itemId)}" data-line="${line}"${dis}>${tr('موافق')}</button>
       </div>
       ${note}
     </div>`;
@@ -2549,11 +2642,11 @@ function bindApprovals(main) {
 let dlgCtx = null;
 function openDialog(decide, itemType, itemId, lineIndex) {
   dlgCtx = { decide, itemType, itemId, lineIndex };
-  $('dlgTitle').textContent = decide === 'approved' ? 'موافقة' : 'رفض';
+  $('dlgTitle').textContent = decide === 'approved' ? tr('موافقة') : tr('رفض');
   $('dlgSub').textContent = decide === 'approved'
-    ? 'تقدر تضيف ملاحظة لو حابب.'
-    : 'هنسجل إنك مش موافق على البند ده. اكتب سبب الرفض عشان المكتب يظبطه.';
-  $('dlgOk').textContent = decide === 'approved' ? 'تأكيد الموافقة' : 'تأكيد الرفض';
+    ? tr('تقدر تضيف ملاحظة لو حابب.')
+    : tr('هنسجل إنك مش موافق على البند ده. اكتب سبب الرفض عشان المكتب يظبطه.');
+  $('dlgOk').textContent = decide === 'approved' ? tr('تأكيد الموافقة') : tr('تأكيد الرفض');
   $('dlgOk').className = 'btn-sm ' + (decide === 'approved' ? 'btn-yes' : 'btn-no');
   $('dlgNote').value = '';
   $('dlg').classList.add('open');
@@ -2573,7 +2666,7 @@ $('dlgOk').addEventListener('click', async () => {
    The key set is closed: kind, itemType, itemId, lineIndex (optional), decision,
    note, at, by, byName. Nothing else may travel with it. */
 async function submitApproval(ctx, note) {
-  if (S.demo) return toast('دي معاينة ببيانات تجريبية', true);
+  if (S.demo) return toast(tr('دي معاينة ببيانات تجريبية'), true);
   if (!S.projectId) return;
   const itemType = str(ctx.itemType), itemId = str(ctx.itemId);
   if (!itemType || !itemId) return;
@@ -2591,10 +2684,10 @@ async function submitApproval(ctx, note) {
   try {
     const ref = await addDoc(collection(db, 'client_projects', S.projectId, 'approvals'), payload);
     S.approvals.push({ id: ref.id, ...payload });
-    toast(payload.decision === 'approved' ? 'اتسجلت موافقتك' : 'اتسجل رفضك');
+    toast(payload.decision === 'approved' ? tr('اتسجلت موافقتك') : tr('اتسجل رفضك'));
     render();
   } catch (e) {
-    toast('مش قادر أسجل ده دلوقتي، جرب تاني', true);
+    toast(tr('مش قادر أسجل ده دلوقتي، جرب تاني'), true);
   }
 }
 
@@ -2614,22 +2707,22 @@ function fmtWhen(at) {
   const n = num(at);
   if (!n) return '';
   try {
-    return new Date(n).toLocaleString('ar-EG', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    return new Date(n).toLocaleString(document.documentElement.lang==='en'?'en-GB':'ar-EG', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   } catch (e) { return ''; }
 }
 function renderApprovals(main) {
   const list = S.approvals.slice().sort((a, b) => num(b.at) - num(a.at));
-  if (!list.length) { main.innerHTML = `<div class="empty">لسه ماوافقتش على حاجة</div>`; return; }
-  main.innerHTML = `<h2 style="font-size:15px;margin:2px 2px 10px">موافقاتي</h2>` + list.map(a => {
+  if (!list.length) { main.innerHTML = `<div class="empty">${tr('لسه ماوافقتش على حاجة')}</div>`; return; }
+  main.innerHTML = `<h2 style="font-size:15px;margin:2px 2px 10px">${tr('موافقاتي')}</h2>` + list.map(a => {
     const ok = str(a.decision) === 'approved';
     const line = a.lineIndex == null ? null : Number(a.lineIndex);
     return `<div class="item">
       <div class="row">
         <div><div class="nm">${esc(itemLabel(str(a.itemType), str(a.itemId), line))}</div>
-          <div class="ln">${esc(str(a.kind) === 'supply' ? 'توريد' : 'مرحلة')}</div></div>
-        <span class="pill ${ok ? 'appr' : 'rej'}">${ok ? '✓ موافقة' : '✕ رفض'}</span>
+          <div class="ln">${esc(str(a.kind) === 'supply' ? tr('توريد') : tr('مرحلة'))}</div></div>
+        <span class="pill ${ok ? 'appr' : 'rej'}">${ok ? tr('✓ موافقة') : tr('✕ رفض')}</span>
       </div>
-      ${str(a.note) ? `<div class="ln" style="color:var(--text3)">ملاحظتك: ${esc(a.note)}</div>` : ''}
+      ${str(a.note) ? `<div class="ln" style="color:var(--text3)">${tr('ملاحظتك:')} ${esc(a.note)}</div>` : ''}
       <div class="ln" style="color:var(--text3);font-size:11px">${esc(fmtWhen(a.at))}</div>
     </div>`;
   }).join('');
@@ -2642,16 +2735,16 @@ function renderPayments(main) {
     .sort((a, b) => str(b.rawDate).localeCompare(str(a.rawDate)));
   const total = num(p.meta && p.meta.clientPaid) || pays.reduce((s, x) => s + num(x.amount), 0);
   let html = `<div class="card">
-      <h2>حساباتي مع المكتب</h2>
-      <div class="kv"><span class="muted">إجمالي المدفوع</span><b class="good">${money(total)}</b></div>
-      ${on(p,'balance') ? `<div class="kv"><span class="muted">${clientBalance(p) >= 0 ? 'رصيد ليك' : 'رصيد مدين'}</span><b class="${clientBalance(p) >= 0 ? 'good' : 'bad'}">${money(Math.abs(clientBalance(p)))}</b></div>` : ''}
+      <h2>${tr('حساباتي مع المكتب')}</h2>
+      <div class="kv"><span class="muted">${tr('إجمالي المدفوع')}</span><b class="good">${money(total)}</b></div>
+      ${on(p,'balance') ? `<div class="kv"><span class="muted">${clientBalance(p) >= 0 ? tr('رصيد ليك') : tr('رصيد مدين')}</span><b class="${clientBalance(p) >= 0 ? 'good' : 'bad'}">${money(Math.abs(clientBalance(p)))}</b></div>` : ''}
     </div>`;
   if (!pays.length) {
-    html += `<div class="empty">لا توجد دفعات مسجلة</div>`;
+    html += `<div class="empty">${tr('لا توجد دفعات مسجلة')}</div>`;
   } else {
     html += pays.map(x => `<div class="item">
         <div class="row">
-          <div><div class="nm">${esc(str(x.note) || str(x.date) || 'دفعة')}</div>
+          <div><div class="nm">${esc(str(x.note) || str(x.date) || tr('دفعة'))}</div>
           ${x.date ? `<div class="ln">${esc(x.date)}</div>` : ''}</div>
           <b class="good">${money(x.amount)}</b>
         </div></div>`).join('');
@@ -2662,9 +2755,9 @@ function renderPayments(main) {
 /* ── photos ── */
 function renderGallery(main) {
   const g = items(S.p, 'gallery').filter(x => str(x.url));
-  if (!g.length) { main.innerHTML = `<div class="empty">لا توجد صور بعد</div>`; return; }
+  if (!g.length) { main.innerHTML = `<div class="empty">${tr('لا توجد صور بعد')}</div>`; return; }
   main.innerHTML = `<div class="gallery">${g.map(x =>
-    `<img loading="lazy" src="${esc(x.url)}" alt="${esc(x.name || 'صورة من المشروع')}">`).join('')}</div>`;
+    `<img loading="lazy" src="${esc(x.url)}" alt="${esc(x.name || tr('صورة من المشروع'))}">`).join('')}</div>`;
   main.querySelectorAll('.gallery img').forEach(img => {
     img.addEventListener('click', () => { $('lbImg').src = img.src; $('lb').classList.add('open'); });
   });
@@ -2678,19 +2771,19 @@ function renderChoices(main) {
   const requested = S.serverSetup.editRequested;
   let banner = '';
   if (S.serverSetup.editOpen) {
-    banner = `<div class="banner open">✓ <div><b>التعديل مفتوح لك الآن</b><br>غيّر اللي تحبه، وكل تغيير بيتحفظ لوحده.</div></div>`;
+    banner = `<div class="banner open">✓ <div><b>${tr('التعديل مفتوح لك الآن')}</b><br>${tr('غيّر اللي تحبه، وكل تغيير بيتحفظ لوحده.')}</div></div>`;
   } else if (locked) {
-    banner = `<div class="banner lock">🔒 <div><b>اختياراتك محفوظة ومقفولة</b><br>
-      ${requested ? 'طلبك وصل للمكتب ومستني الموافقة.' : 'لو عايز تغيّرها، ابعت طلب للمكتب وهما هيفتحوا التعديل لك.'}</div>
-      ${requested ? '' : `<button class="btn-sm btn-out" id="reqEdit" style="margin-top:10px">اطلب تعديل اختياراتي</button>`}
+    banner = `<div class="banner lock">🔒 <div><b>${tr('اختياراتك محفوظة ومقفولة')}</b><br>
+      ${requested ? tr('طلبك وصل للمكتب ومستني الموافقة.') : tr('لو عايز تغيّرها، ابعت طلب للمكتب وهما هيفتحوا التعديل لك.')}</div>
+      ${requested ? '' : `<button class="btn-sm btn-out" id="reqEdit" style="margin-top:10px">${tr('اطلب تعديل اختياراتي')}</button>`}
       </div>`;
   } else {
-    banner = `<div class="banner info">✏️ <div><b>الاختيارات بتتقفل بعد أول حفظ</b><br>لو عايز تغيّرها بعد كده، المكتب بيفتحها لك.</div>
-      <button class="btn-sm btn-yes" id="saveChoices" style="margin-top:10px"${setupAnswered() ? '' : ' disabled'}>حفظ اختياراتي</button></div>`;
+    banner = `<div class="banner info">✏️ <div><b>${tr('الاختيارات بتتقفل بعد أول حفظ')}</b><br>${tr('لو عايز تغيّرها بعد كده، المكتب بيفتحها لك.')}</div>
+      <button class="btn-sm btn-yes" id="saveChoices" style="margin-top:10px"${setupAnswered() ? '' : ' disabled'}>${tr('حفظ اختياراتي')}</button></div>`;
   }
 
   main.innerHTML = `${banner}
-    <div class="frame-wrap"><iframe id="setupFrame" src="../project-setup-choices.html" title="اختيارات التأسيس"></iframe></div>`;
+    <div class="frame-wrap"><iframe id="setupFrame" src="project-setup-choices.html" title="${tr('اختيارات التأسيس')}"></iframe></div>`;
 
   const frame = $('setupFrame');
   frameWin = frame.contentWindow;
@@ -2701,7 +2794,7 @@ function renderChoices(main) {
 
   const save = $('saveChoices');
   if (save) save.addEventListener('click', () => {
-    if (!setupAnswered()) return toast('اختار حاجة الأول', true);
+    if (!setupAnswered()) return toast(tr('اختار حاجة الأول'), true);
     pushSetup();
   });
 }
@@ -2767,16 +2860,16 @@ async function pushSetup() {
     S.cp = { ...(S.cp || {}), choices, choicesAt: at };
     S.hasSavedChoices = true;
     S.serverSetup.updatedAt = at;
-    toast('اختياراتك اتحفظت');
+    toast(tr('اختياراتك اتحفظت'));
     if (!S.serverSetup.editOpen) { buildTabs(); render(); }
   } catch (e) {
     if (String((e && e.code) || '').includes('permission-denied')) {
       S.hasSavedChoices = true;
       S.serverSetup.editOpen = false;
-      toast('الاختيارات مقفولة. ابعت طلب للمكتب لو عايز تغيّرها', true);
+      toast(tr('الاختيارات مقفولة. ابعت طلب للمكتب لو عايز تغيّرها'), true);
       buildTabs(); render();
     } else {
-      toast('مش قادر أحفظ دلوقتي، جرب تاني', true);
+      toast(tr('مش قادر أحفظ دلوقتي، جرب تاني'), true);
     }
   }
 }
@@ -2787,10 +2880,10 @@ async function requestEditOpen() {
   try {
     await updateDoc(doc(db, 'client_projects', S.projectId), { choicesRequestedAt: Date.now() });
     S.serverSetup.editRequested = true;
-    toast('طلبك راح للمكتب');
+    toast(tr('طلبك راح للمكتب'));
     render();
   } catch (e) {
-    toast('مش قادر أبعت الطلب دلوقتي، جرب تاني', true);
+    toast(tr('مش قادر أبعت الطلب دلوقتي، جرب تاني'), true);
   }
 }
 
@@ -2836,6 +2929,8 @@ function startLayout() {
   if (t0 && tabDefs().some(d => d.id === t0)) S.tab = t0;
   showApp();
 }
+
+window.maiRerender = () => { if (!$('viewApp').classList.contains('hidden')) { buildTabs(); render(); } };
 
 /* ══ boot ══ */
 if (params.get('layout') != null) {
