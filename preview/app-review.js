@@ -1439,7 +1439,7 @@ function renderAccountsTab(body) {
   const totalPendingCost   = finishPendingCost   + furnPendingCost;
   // توريد العميل: قيمته ما تتخصمش من رصيد العميل، لكنها تفضل في حساب النسبة
   const clientSupplyExecCost = finishSupplyExec + furnSupplyExec;
-  const clientBalance = clientPaid - (totalCompletedCost + totalPartialCost - clientSupplyExecCost);
+  const clientBalance = clientPaid - (totalCompletedCost + totalPartialCost - clientSupplyExecCost) + clientReturnsCredit(p);
   const balanceColor = clientBalance >= 0 ? '#059669' : '#dc2626';
   const balanceLabel = clientBalance >= 0 ? 'رصيد للعميل' : 'مديونية على العميل';
 
@@ -1701,7 +1701,7 @@ function renderClientAccountsTab(body) {
   const scheduledDueAmount = scheduledDue.amount || 0;
   const clientDueTotal = finishPendingCost2 + furnPendingCost2 + supRemaining + scheduledDueAmount;
   const clientPaid = p.meta?.clientPaid || 0;
-  const clientBalance = clientPaid - (completedCost + inProgressCost - clientSupplyActiveCost());
+  const clientBalance = clientPaid - (completedCost + inProgressCost - clientSupplyActiveCost()) + clientReturnsCredit(p);
   const clientAvailableBalance = Math.max(clientBalance, 0);
   const clientDueAfterBalance = Math.max(clientDueTotal - clientAvailableBalance, 0);
 
@@ -1793,7 +1793,7 @@ window.sendWhatsappReport = function() {
   const totalCost = finishTotal + furnTotal;
   const clientPaid = p.meta?.clientPaid || 0;
   const totalActiveCost = finishCompletedCost + furnCompletedCost + finishPartialCost + furnPartialCost;
-  const clientBalance = clientPaid - (totalActiveCost - clientSupplyActiveCost(p));
+  const clientBalance = clientPaid - (totalActiveCost - clientSupplyActiveCost(p)) + clientReturnsCredit(p);
   const balanceLabel = clientBalance >= 0 ? '✅ رصيد لصالح العميل' : '⚠️ رصيد مدين على العميل';
   const pct = p.meta?.progress || 0;
   const fmtNum = n => Math.round(n||0).toLocaleString('ar-EG-u-nu-latn');
@@ -1865,7 +1865,7 @@ function renderOverviewTab(body) {
     else if(paid > 0) inProgressCost += lt;
   });
   const activeBndsCost = completedCost + inProgressCost;
-  const clientBalance = clientPaid - (activeBndsCost - clientSupplyActiveCost(p));
+  const clientBalance = clientPaid - (activeBndsCost - clientSupplyActiveCost(p)) + clientReturnsCredit(p);
   const balanceColor = clientBalance >= 0 ? '#059669' : '#dc2626';
   const balanceLabel = clientBalance >= 0 ? 'رصيد العميل' : 'رصيد مدين';
   const scheduledDue = getScheduledPaymentDue(p);
@@ -2331,7 +2331,7 @@ ${bd.supply ? `<div style="font-size:10px;color:#b45309;font-weight:700;margin-t
                   background:#fff;color:var(--text2);border:1px solid var(--cream3);">📋 سجل الدفعات (${itemPayments(x).length})</button>` : ''}
               </div>
             </div>
-            ${isAdmin ? supplierBoxHtml(type, x) : ''}
+            ${isAdmin ? supplierBoxHtml(type, x) + contractBoxHtml(type, x, i) : ''}
             <!-- الإجمالي والربح -->
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
               <div style="background:${rem>0?'rgba(220,38,38,0.06)':'rgba(5,150,105,0.06)'};border-radius:8px;padding:8px 10px;border:1px solid ${rem>0?'rgba(220,38,38,0.15)':'rgba(5,150,105,0.15)'};">
@@ -2420,7 +2420,7 @@ ${bd.supply ? `<div style="font-size:10px;color:#b45309;font-weight:700;margin-t
             style="font-size:11px;padding:4px 6px;"></td>
           <td><button class="del-row" onclick="delItem('${type}','${x.id}')">🗑</button></td>
         </tr>
-        ${isAdmin ? `<tr class="item-row-desktop"><td colspan="9" style="padding:6px 14px 12px;background:var(--cream2);">${supplierBoxHtml(type, x)}</td></tr>` : ''}`;
+        ${isAdmin ? `<tr class="item-row-desktop"><td colspan="9" style="padding:6px 14px 12px;background:var(--cream2);">${supplierBoxHtml(type, x)}${contractBoxHtml(type, x, i)}</td></tr>` : ''}`;
     }).join('');
 
     const emptyMsg = `<tr class="item-row-desktop"><td colspan="9" style="color:var(--text3);padding:20px;">لا توجد بنود</td></tr>
@@ -7789,9 +7789,8 @@ function openReport(type) {
   };
 
   const crewRows = (p.crew||[]).map(c=>{
-    const paid=(c.payments||[]).reduce((s,p)=>s+(p.amount||0),0);
-    const rem=(c.labor||0)-paid;
-    return `<tr><td>${c.contractorName||'—'}</td><td>${c.item||'—'}</td><td>${fmt(c.labor||0)}</td><td style="color:#059669;">${fmt(paid)}</td><td style="color:${rem>0?'#dc2626':'#059669'};font-weight:700;">${fmt(rem)}</td></tr>`;
+    const ctr=crewContract(c, p);
+    return `<tr><td>${c.contractorName||'—'}</td><td>${c.item||'—'}</td><td>${fmt(ctr.agreed)}</td><td style="color:#059669;">${fmt(ctr.paid)}</td><td style="color:${ctr.remaining>0?'#dc2626':'#059669'};font-weight:700;">${fmt(ctr.remaining)}</td></tr>`;
   }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:12px;">لا يوجد طاقم عمل</td></tr>';
 
   const clientRemOffice = Math.max(pendingCost + supRemainingRpt + scheduledDueAmountRpt - clientPaid, 0);
@@ -7919,8 +7918,8 @@ function openWeeklyReport() {
   const clientDue=Math.max(pendingCost2+supRem+(scheduledDueWeek.amount||0)-clientPaid,0);
 
   const crewRows=(p.crew||[]).map(c=>{
-    const paid=(c.payments||[]).reduce((s,p)=>s+(p.amount||0),0);
-    return `<tr><td>${c.contractorName||'—'}</td><td>${c.item||'—'}</td><td>${fmt(c.labor||0)}</td><td style="color:#059669;">${fmt(paid)}</td><td style="color:${(c.labor||0)-paid>0?'#dc2626':'#059669'};font-weight:700;">${fmt((c.labor||0)-paid)}</td></tr>`;
+    const ctr=crewContract(c, p);
+    return `<tr><td>${c.contractorName||'—'}</td><td>${c.item||'—'}</td><td>${fmt(ctr.agreed)}</td><td style="color:#059669;">${fmt(ctr.paid)}</td><td style="color:${ctr.remaining>0?'#dc2626':'#059669'};font-weight:700;">${fmt(ctr.remaining)}</td></tr>`;
   }).join('')||'<tr><td colspan="5" style="color:var(--text3);text-align:center;padding:10px;">لا يوجد طاقم</td></tr>';
 
   const listItems = (arr, color, itemType) => arr.length ? arr.map(x=>{const src=itemType==='furn'?(p.furn||[]):(p.finish||[]);const cost=getItemTotalCost(itemType,x,src.indexOf(x));return `<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 8px;border-bottom:1px dashed var(--cream3);"><span style="color:var(--text2);">• ${x.name||'—'}</span><span style="font-weight:700;color:${color};">${fmt(cost)}</span></div>`;}).join('') : `<div style="font-size:12px;color:var(--text3);padding:4px 8px;">لا توجد بنود</div>`;
@@ -8938,8 +8937,103 @@ function supplierAccount(item) {
   const invoice = inv > 0 ? inv : own;
   const paid = itemPayments(item).reduce((a,p) => (!p || p.clientSupply || (p.kind && p.kind !== 'material' && p.kind !== 'materials')) ? a : a + (Number(p.amount)||0), 0);
   const returns = (Array.isArray(item?.returns) ? item.returns : []).reduce((a,r) => a + (Number(r?.amount)||0), 0);
-  const net = invoice - returns;
-  return { invoice, defaulted: !(inv > 0), paid, returns, due: Math.max(0, net - paid), credit: Math.max(0, paid - net) };
+  const balance = invoice - paid - returns;
+  return { invoice, defaulted: !(inv > 0), paid, returns,
+           due: balance > 0 ? balance : 0,
+           credit: balance < 0 ? -balance : 0,
+           // المرتجع بيتخصم من حساب المورد بس، والعميل ليه رصيد بيه (زي التطبيق)
+           clientCredit: item && item.clientSupply ? 0 : returns };
+}
+
+/* ── التعاقد مع المقاول على البند — نفس عقد التطبيق (item_contract.dart)
+   المتعاقد عليه = مصنعية المقاول المربوط بالبند، ولو مش مربوط أو مصنعيته صفر بناخد بنود
+   المصنعية اللي في تفاصيل البند. المدفوع للمقاول = دفعاته من تبويب الطاقم + دفعات البند نوعها
+   "labor" (من غير المنسوخ من الطاقم عشان الدفعة ما تتعدّش مرتين). */
+function isCrewMirroredPay(p){ return String((p && p.note) || '').trim().indexOf('من الطاقم') === 0; }
+function isLaborPay(p){ return String((p && p.kind) || '') === 'labor' || isCrewMirroredPay(p); }
+function laborPaidOnItem(item){
+  return itemPayments(item).filter(p => p && isLaborPay(p) && !isCrewMirroredPay(p))
+    .reduce((a,p) => a + (Number(p.amount) || 0), 0);
+}
+function laborSubsTotal(item){
+  return (Array.isArray(item && item.subDetails) ? item.subDetails : [])
+    .filter(s => s && s.subType === 'labor').reduce((a,s) => a + (Number(s.price) || 0), 0);
+}
+function itemNameOf(x){ return String((x && (x.name || x.item)) || '').trim(); }
+function crewIndexForItem(type, item, index){
+  const want = type === 'furn' ? 'furn' : 'finish';
+  const crew = (currentProjectData && currentProjectData.crew) || [];
+  for(let i = 0; i < crew.length; i++){
+    const c = crew[i] || {};
+    const has = (c.workType || 'finish') === 'furn' ? 'furn' : 'finish';
+    if(has !== want) continue;
+    const id = String(c.linkedItemId ?? '').trim();
+    if(id !== ''){ if(Number(id) === Number(index)) return i; continue; }
+    const nm = String(c.linkedItemName ?? '').trim();
+    if(nm !== '' && nm === itemNameOf(item)) return i;
+  }
+  return -1;
+}
+function itemContract(type, item, index){
+  const ci = crewIndexForItem(type, item, index);
+  const onItem = laborPaidOnItem(item);
+  if(ci >= 0){
+    const c = ((currentProjectData && currentProjectData.crew) || [])[ci] || {};
+    const labor = Number(c.labor) || 0;
+    const agreed = labor > 0 ? labor : laborSubsTotal(item);
+    const own = (Array.isArray(c.payments) ? c.payments : []).reduce((a,p) => a + (Number(p && p.amount) || 0), 0);
+    const paid = own + onItem;
+    return { agreed, own, onItem, paid, remaining: agreed - paid, linkedCrew: true, contractor: String(c.contractorName || '').trim() };
+  }
+  const agreed = laborSubsTotal(item);
+  return { agreed, own: 0, onItem, paid: onItem, remaining: agreed - onItem, linkedCrew: false, contractor: '' };
+}
+function crewLinkedItem(c, raw){
+  raw = raw || currentProjectData;
+  const type = ((c && c.workType) || 'finish') === 'furn' ? 'furn' : 'finish';
+  const arr = Array.isArray(raw && raw[type]) ? raw[type] : [];
+  const id = String((c && c.linkedItemId) ?? '').trim();
+  if(id !== '' && arr[Number(id)]) return arr[Number(id)];
+  const nm = String((c && c.linkedItemName) ?? '').trim();
+  if(nm) return arr.find(x => itemNameOf(x) === nm) || null;
+  return null;
+}
+function crewContract(c, raw){
+  const own = (Array.isArray(c && c.payments) ? c.payments : []).reduce((a,p) => a + (Number(p && p.amount) || 0), 0);
+  const li = crewLinkedItem(c, raw);
+  const onItem = li ? laborPaidOnItem(li) : 0;
+  const agreed = Number(c && c.labor) || 0;
+  return { agreed, own, onItem, paid: own + onItem, remaining: agreed - (own + onItem) };
+}
+/* مرتجع على بند: بيتخصم من حساب المورد بس، وبيتضاف لحساب العميل (زي التطبيق).
+   البند اللي العميل مورّده بالكامل مش داخل. */
+function clientReturnsCredit(p){
+  let out = 0;
+  ['finish','furn'].forEach(k => {
+    (Array.isArray(p && p[k]) ? p[k] : []).forEach(x => {
+      if(!x || x.clientSupply) return;
+      out += (Array.isArray(x.returns) ? x.returns : []).reduce((a,r) => a + (Number(r && r.amount) || 0), 0);
+    });
+  });
+  return out;
+}
+function contractBoxHtml(type, item, index){
+  const ct = itemContract(type, item, index);
+  if(!ct.agreed && !ct.paid) return '';
+  const rem = ct.agreed - ct.paid;
+  const over = rem < 0 ? -rem : 0;
+  const cell = (label, val, color) => `<div><div style="font-size:10px;color:var(--text3);">${label}</div><div style="font-size:13px;font-weight:900;color:${color};">${fmt(val)}</div></div>`;
+  const src = ct.contractor ? ' — ' + ct.contractor : (ct.linkedCrew ? '' : ' (من بنود المصنعية)');
+  return `<div style="background:var(--cream2);border-radius:8px;padding:8px 10px;margin-bottom:10px;">
+    <div style="font-size:10px;color:var(--text3);margin-bottom:6px;">🔨 التعاقد مع المقاول${src}</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;">
+      ${cell('إجمالي المصنعية المتعاقد عليها', ct.agreed, 'var(--text)')}
+      ${cell('المدفوع للمقاول', ct.paid, '#059669')}
+      ${cell('المتبقي من التعاقد', over ? 0 : Math.max(rem, 0), rem > 0 ? '#dc2626' : '#059669')}
+    </div>
+    ${over ? `<div style="margin-top:5px;text-align:center;font-size:11px;font-weight:800;color:#059669;">دفعت زيادة عن التعاقد ${fmt(over)}</div>` : ''}
+    ${ct.onItem && ct.own ? `<div style="margin-top:4px;text-align:center;font-size:10px;color:var(--text3);">من المدفوع ${fmt(ct.onItem)} متسجلين على البند نفسه</div>` : ''}
+  </div>`;
 }
 window.setSupplierField = async (type, id, field, raw) => {
   const item = (currentProjectData[type]||[]).find(x => x.id === id); if(!item) return;
@@ -8981,6 +9075,7 @@ function supplierBoxHtml(type, x) {
       <div><div style="font-size:10px;color:var(--text3);">المرتجعات</div><div style="font-size:13px;font-weight:900;">${fmt(a.returns)}</div></div>
     </div>
     <div style="margin-top:6px;text-align:center;font-size:12px;font-weight:900;color:${a.credit>0?'#059669':(a.due>0?'#dc2626':'#059669')};">${a.credit>0 ? 'رصيد عند المورد ' + fmt(a.credit) : (a.due>0 ? 'المتبقي للمورد ' + fmt(a.due) : '✓ مسدد')}</div>
+    ${a.clientCredit > 0 ? `<div style="margin-top:2px;text-align:center;font-size:11px;font-weight:800;color:#b45309;">🤝 مرتجع للعميل ${fmt(a.clientCredit)}</div>` : ''}
     ${rets}
     <div style="display:flex;gap:4px;margin-top:6px;">
       <input type="number" min="0" id="retamt-${x.id}" placeholder="مرتجع" style="${inp}">
@@ -9078,8 +9173,9 @@ function renderCrewTab(body) {
   const fmtDate = (d) => d ? new Date(d).toLocaleDateString('ar-EG-u-nu-latn') : '—';
 
   const rows = crew.map((c, i) => {
-    const totalPaid = (c.payments||[]).reduce((s,p) => s+(p.amount||0), 0);
-    const remaining = (c.labor||0) - totalPaid;
+    const ctr = crewContract(c);
+    const totalPaid = ctr.paid;
+    const remaining = ctr.remaining;
     const payRows = (c.payments||[]).map((p,pi) => `
       <div style="display:flex;align-items:center;gap:8px;font-size:12px;padding:4px 0;border-bottom:1px solid var(--cream3);">
         <span style="color:var(--text3);min-width:80px;">${p.date||'—'}</span>
@@ -9117,6 +9213,7 @@ function renderCrewTab(body) {
           <div style="background:rgba(5,150,105,0.08);border-radius:8px;padding:10px;text-align:center;border:1px solid rgba(5,150,105,0.2);">
             <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">إجمالي المدفوع</div>
             <div style="font-size:14px;font-weight:900;color:#059669;">${fmt(totalPaid)}</div>
+            ${ctr.onItem ? `<div style="font-size:9px;color:var(--text3);margin-top:2px;">منها ${fmt(ctr.onItem)} على البند</div>` : ''}
           </div>
           <div style="background:${remaining>0?'rgba(220,38,38,0.08)':'rgba(5,150,105,0.08)'};border-radius:8px;padding:10px;text-align:center;border:1px solid ${remaining>0?'rgba(220,38,38,0.2)':'rgba(5,150,105,0.2)'};">
             <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">المتبقي</div>
