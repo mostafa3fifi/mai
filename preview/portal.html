@@ -1912,8 +1912,8 @@ html[data-theme=dark] .tool-btn:hover{color:var(--gold-lt);}
 html[data-theme=dark] .tool-btn .i-sun{display:block;}
 html[data-theme=dark] .tool-btn .i-moon{display:none;}
 /* ── sign-in backdrop: faint architectural line drawing, tone on tone ── */
-.client-body{position:relative;isolation:isolate;overflow:hidden;--plan-ink:#8a6420;--plan-op:.075;}
-html[data-theme=dark] .client-body{--plan-ink:#e8cc7a;--plan-op:.07;}
+.client-body{position:relative;isolation:isolate;overflow:hidden;--plan-ink:#8a6420;--plan-op:.16;}
+html[data-theme=dark] .client-body{--plan-ink:#e8cc7a;--plan-op:.12;}
 .client-body::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--plan-ink);opacity:var(--plan-op);
   -webkit-mask:var(--plan-img) center/cover no-repeat;mask:var(--plan-img) center/cover no-repeat;}
 .client-body:has(.client-col.hidden)::before{display:none;}
@@ -2147,7 +2147,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var n=lang()==='en'?'ar':'en';try{localStorage.setItem('mai_lang',n);}catch(e){}
     d.lang=n;d.dir=n==='en'?'ltr':'rtl';apply();if(window.maiRerender)window.maiRerender();
   });
-  document.querySelector('.client-body').style.setProperty('--plan-img','url("'+(window.MAI_LOGIN_PLAN||'preview/login-plan.svg')+'")');
+  document.querySelector('.client-body').style.setProperty('--plan-img','url("'+(window.MAI_LOGIN_PLAN||'preview/login-art.svg')+'")');
 });
 })();
 </script>
