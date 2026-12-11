@@ -1925,8 +1925,8 @@ html[dir=ltr] .nav-links a::after{transform-origin:left;}
 </style>
 <!-- MAI backdrop (derived from his photo: charcoal surface, soft light streaks, faint grid, cool glow) -->
 <style>
-:root{ --mai-bd:url('bg-mai-wide.jpg'); }
-@media (max-width:640px){ :root{ --mai-bd:url('bg-mai-portrait.jpg'); } }
+:root{ --mai-bd:url('/mai/preview/bg-mai-wide.jpg'); }
+@media (max-width:640px){ :root{ --mai-bd:url('/mai/preview/bg-mai-portrait.jpg'); } }
 .hero-bg::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.9;
   background:var(--mai-bd) center/cover no-repeat;
   -webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.9) 0%,rgba(0,0,0,.35) 22%,rgba(0,0,0,0) 44%,rgba(0,0,0,0) 66%,rgba(0,0,0,.55) 88%,rgba(0,0,0,.8) 100%);
