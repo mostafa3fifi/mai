@@ -1927,9 +1927,7 @@ html[dir=ltr] .nav-links a::after{transform-origin:left;}
 <style>
 :root{ --mai-bd:url('bg-mai-wide.jpg'); }
 @media (max-width:640px){ :root{ --mai-bd:url('bg-mai-portrait.jpg'); } }
-.hero-bg::after{content:'';position:absolute;inset:0;pointer-events:none;
-  background:var(--mai-bd) center/cover no-repeat;opacity:.55;mix-blend-mode:screen;}
-@media(max-width:640px){ .hero-bg::after{opacity:.45;} }
+/* the hero keeps his room render untouched; the backdrop rides the dark bands below */
 .dash-hero{background-image:linear-gradient(115deg,rgba(12,11,9,0.94) 0%,rgba(18,15,11,0.74) 48%,rgba(12,11,9,0.58) 100%),var(--mai-bd);
   background-size:cover;background-position:center;}
 #contact{background-image:linear-gradient(rgba(14,12,9,0.82),rgba(14,12,9,0.82)),var(--mai-bd);
