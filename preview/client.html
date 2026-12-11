@@ -109,8 +109,6 @@ main{padding:16px 14px 40px;max-width:820px;margin:0 auto;}
 .pill.done{background:var(--ok-soft);color:var(--ok);}
 .pill.wip{background:var(--warn-soft);color:var(--warn);}
 .pill.todo{background:var(--cream2);color:var(--text3);}
-.pill.appr{background:var(--ok-soft);color:var(--ok);}
-.pill.rej{background:var(--bad-soft);color:var(--bad);}
 .bar{height:10px;border-radius:999px;background:var(--cream2);overflow:hidden;}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold-dk),var(--gold-lt));}
 .big{font-size:26px;font-weight:900;line-height:1.2;}
@@ -120,11 +118,6 @@ main{padding:16px 14px 40px;max-width:820px;margin:0 auto;}
 .kv b{font-weight:900;}
 .good{color:var(--ok);} .bad{color:var(--bad);} .gold{color:var(--gold-dk);}
 .empty{text-align:center;padding:34px 16px;color:var(--text3);font-size:13.5px;font-weight:700;}
-.approve{margin-top:10px;padding-top:10px;border-top:1px solid var(--cream3);}
-.approve .state{font-size:12.5px;font-weight:900;margin-bottom:8px;}
-.approve .acts{display:flex;gap:8px;flex-wrap:wrap;}
-.approve .acts .sp{flex:1;}
-.approve .note{font-size:12px;color:var(--text3);font-weight:700;margin-top:6px;}
 .btn-sm{border-radius:9px;padding:8px 14px;font-size:12.5px;font-weight:900;border:1.5px solid transparent;}
 .btn-yes{background:var(--ok);color:#fff;}
 .btn-no{background:#fff;color:var(--bad);border-color:rgba(185,28,28,.35);}
@@ -145,22 +138,6 @@ main{padding:16px 14px 40px;max-width:820px;margin:0 auto;}
 .banner.info{background:var(--cream2);color:var(--text2);border:1px solid var(--cream3);}
 .frame-wrap{background:#fff;border:1px solid var(--cream3);border-radius:var(--r);overflow:hidden;}
 iframe{width:100%;min-height:78vh;border:0;display:block;}
-
-/* ── modal ── */
-.overlay{
-  position:fixed;inset:0;background:rgba(14,12,9,.55);z-index:60;
-  display:none;align-items:center;justify-content:center;padding:18px;
-}
-.overlay.open{display:flex;}
-.dialog{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:420px;box-shadow:var(--shadow);}
-.dialog h3{margin:0 0 4px;font-size:16px;font-weight:900;}
-.dialog p{margin:0 0 12px;font-size:12.5px;color:var(--text2);font-weight:600;}
-.dialog textarea{
-  width:100%;min-height:88px;border:1.5px solid var(--cream3);border-radius:10px;
-  padding:10px 12px;font-family:inherit;font-size:14px;resize:vertical;background:var(--cream);
-}
-.dialog .acts{display:flex;gap:8px;margin-top:14px;}
-.dialog .acts button{flex:1;}
 
 /* ── lightbox / toast ── */
 .lightbox{position:fixed;inset:0;background:rgba(14,12,9,.92);z-index:70;display:none;align-items:center;justify-content:center;padding:12px;}
@@ -236,19 +213,6 @@ footer{background-image:linear-gradient(rgba(24,21,15,0.45),rgba(24,21,15,0.45))
   <div class="foot">مصطفى عفيفي للتشطيبات والديكور · <a href="https://wa.me/201115611777">01115611777</a></div>
 </div>
 
-<!-- ══ approval dialog ══ -->
-<div class="overlay" id="dlg">
-  <div class="dialog">
-    <h3 id="dlgTitle">موافقة</h3>
-    <p id="dlgSub"></p>
-    <textarea id="dlgNote" placeholder="ملاحظة (اختياري)"></textarea>
-    <div class="acts">
-      <button class="btn-sm btn-out" id="dlgCancel" type="button">إلغاء</button>
-      <button class="btn-sm" id="dlgOk" type="button">تأكيد</button>
-    </div>
-  </div>
-</div>
-
 <div class="lightbox" id="lb"><img id="lbImg" alt=""></div>
 <div class="toast" id="toast"></div>
 
@@ -265,7 +229,7 @@ import {
   setPersistence, browserLocalPersistence, browserSessionPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, collection, getDocs, addDoc, updateDoc
+  getFirestore, doc, getDoc, updateDoc
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const CLIENT_DOMAIN = 'clients.mafifi-innovations.app';
@@ -285,7 +249,7 @@ const db   = getFirestore(app);
 /* ── state ── */
 const S = {
   uid: '', byName: 'العميل', projectId: '', cp: null, p: null,
-  approvals: [], tab: 'overview', serverSetup: null, demo: false, seeded: false,
+  tab: 'overview', serverSetup: null, demo: false, seeded: false,
   hasSavedChoices: false, dirty: false
 };
 
@@ -326,19 +290,6 @@ function clientBalance(p) {
   }
   return clientPaid(p) - active;
 }
-/* the client's latest decision for one row */
-function decision(itemType, itemId, lineIndex) {
-  let best = null;
-  for (const a of S.approvals) {
-    if (str(a.itemType) !== itemType || str(a.itemId) !== itemId) continue;
-    const aLine = a.lineIndex == null ? null : Number(a.lineIndex);
-    const want = lineIndex == null ? null : Number(lineIndex);
-    if (aLine !== want) continue;
-    if (!best || num(a.at) >= num(best.at)) best = a;
-  }
-  return best;
-}
-
 /* ══ sign in ══ */
 $('signinForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -375,8 +326,8 @@ $('btnOut').addEventListener('click', async () => {
 
 /* ══ after sign-in: the client-safe document only ══
    Reads: clients/{uid} (which project, is it open) then one get of
-   client_projects/{projectId} plus its approvals. The internal project document
-   is never read or written here. Writes are the three narrow ones below. */
+   client_projects/{projectId}. The internal project document
+   is never read or written here. Writes are the two narrow ones below. */
 async function openClient() {
   const u = auth.currentUser;
   if (!u) return showSignin();
@@ -463,14 +414,6 @@ async function loadProject() {
     editRequested: num(cp.choicesRequestedAt) > 0,
     updatedAt: num(cp.choicesAt) || null
   };
-
-  /* 3. what has already been decided, so the screens show the current answer */
-  try {
-    const ap = await getDocs(collection(db, 'client_projects', S.projectId, 'approvals'));
-    S.approvals = ap.docs.map(d => ({ id: d.id, ...d.data() }));
-  } catch (e) {
-    S.approvals = [];
-  }
 }
 
 const normalizeSetup = s => ({
@@ -508,7 +451,6 @@ function tabDefs() {
   if (on(p, 'payments')) t.push({ id: 'payments', label: '💳 دفعاتي' });
   if (on(p, 'gallery'))  t.push({ id: 'gallery',  label: '📷 الصور' });
   if (on(p, 'setup'))    t.push({ id: 'choices',  label: '🧾 اختياراتي' });
-  t.push({ id: 'approvals', label: '✅ موافقاتي' });
   return t;
 }
 
@@ -545,7 +487,7 @@ function renderInto(main) {
   if (!p) { main.innerHTML = '<div class="skel"></div><div class="skel"></div>'; return; }
   const map = {
     overview: renderOverview, stages: renderStages, supplies: renderSupplies,
-    payments: renderPayments, gallery: renderGallery, choices: renderChoices, approvals: renderApprovals
+    payments: renderPayments, gallery: renderGallery, choices: renderChoices
   };
   (map[S.tab] || renderOverview)(main);
 }
@@ -553,10 +495,6 @@ function renderInto(main) {
 /* ── overview ── */
 function renderOverview(main) {
   const p = S.p;
-  let pending = 0;
-  for (const type of ['finish', 'furn'])
-    for (const x of approved(p, type)) if (!decision(type, str(x.id))) pending++;
-
   const engineer = str(p.meta && p.meta.engineerName);
   const phone    = str(p.meta && p.meta.engineerPhone);
 
@@ -579,21 +517,13 @@ function renderOverview(main) {
       </div>
     </div>
     <div class="card">
-      <h2>اللي مستني موافقتك</h2>
-      <div class="muted">${pending ? `<b class="gold" style="font-size:18px">${pending}</b> بند مستني موافقتك` : 'مفيش حاجة مستنية موافقتك دلوقتي'}</div>
-      ${pending ? `<button class="btn-sm btn-out" id="goApprovals" style="margin-top:10px">افتح البنود</button>` : ''}
-    </div>
-    <div class="card">
       <h2>ملخص</h2>
       <div class="kv"><span class="muted">المراحل المعتمدة للعرض</span><b>${approved(p,'finish').length + approved(p,'furn').length}</b></div>
       ${on(p,'payments') ? `<div class="kv"><span class="muted">إجمالي المدفوع</span><b class="good">${money(clientPaid(p))}</b></div>` : ''}
     </div>`;
-
-  const go = $('goApprovals');
-  if (go) go.addEventListener('click', () => { S.tab = 'stages'; buildTabs(); render(); });
 }
 
-/* ── stages: only items he approved, with prices ── */
+/* ── stages: the items the office published, with prices ── */
 function renderStages(main) {
   const p = S.p;
   let html = '';
@@ -603,21 +533,18 @@ function renderStages(main) {
     html += `<h2 style="font-size:15px;margin:16px 2px 10px">${type === 'finish' ? '🪟 التشطيبات' : '🛋️ الفرش'}</h2>`;
     for (const x of list) {
       const id = str(x.id), cost = num(x.cost), paid = num(x.paid), rem = cost - paid;
-      const d = decision(type, id);
       const st = rem <= 0 ? ['done','مكتمل'] : (paid > 0 ? ['wip','شغال'] : ['todo','لسه']);
       html += `<div class="item">
         <div class="row"><div class="nm">${esc(x.name || '—')}</div><span class="pill ${st[0]}">${st[1]}</span></div>
         <div class="ln">التكلفة <b>${money(cost)}</b> · المدفوع <b class="good">${money(paid)}</b> · المتبقي <b class="${rem > 0 ? 'bad' : 'good'}">${money(rem)}</b></div>
         ${x.qty ? `<div class="ln">الكمية: <b>${esc(x.qty)}</b></div>` : ''}
-        ${approvalRow(type, id, null, d)}
       </div>`;
     }
   }
   main.innerHTML = html || `<div class="empty">مفيش مراحل معتمدة للعرض لحد الآن</div>`;
-  bindApprovals(main);
 }
 
-/* ── supplies: the lines inside an approved item ── */
+/* ── supplies: the lines inside a published item ── */
 function renderSupplies(main) {
   const p = S.p;
   let html = '';
@@ -627,136 +554,14 @@ function renderSupplies(main) {
       if (!subs.length) continue;
       html += `<h2 style="font-size:15px;margin:16px 2px 10px">${esc(x.name || '')}</h2>`;
       subs.forEach((s, i) => {
-        const d = decision(type, str(x.id), i);
         html += `<div class="item">
           <div class="row"><div class="nm">${esc(s.name || '—')}</div><b class="gold">${money(s.price)}</b></div>
           <div class="ln">${s.subType === 'labor' ? 'مصنعية' : 'مادة'}</div>
-          ${approvalRow(type, str(x.id), i, d)}
         </div>`;
       });
     }
   }
   main.innerHTML = html || `<div class="empty">مفيش توريدات معتمدة للعرض لحد الآن</div>`;
-  bindApprovals(main);
-}
-
-function approvalRow(type, itemId, lineIndex, d) {
-  const dec = d ? str(d.decision) : '';
-  const state = dec === 'approved'
-      ? `<div class="state good">✓ أنت موافق على البند ده</div>`
-      : dec === 'rejected'
-      ? `<div class="state bad">✕ أنت رافض البند ده</div>`
-      : `<div class="state muted">مستني موافقتك</div>`;
-  const note = d && str(d.note) ? `<div class="note">ملاحظتك: ${esc(d.note)}</div>` : '';
-  const dis = '';
-  const line = lineIndex == null ? '' : lineIndex;
-  return `<div class="approve">
-      ${state}
-      <div class="acts">
-        <button class="btn-sm btn-no" data-decide="rejected" data-type="${esc(type)}" data-item="${esc(itemId)}" data-line="${line}"${dis}>مش موافق</button>
-        <button class="btn-sm btn-yes" data-decide="approved" data-type="${esc(type)}" data-item="${esc(itemId)}" data-line="${line}"${dis}>موافق</button>
-      </div>
-      ${note}
-    </div>`;
-}
-
-function bindApprovals(main) {
-  main.querySelectorAll('[data-decide]').forEach(b => {
-    b.addEventListener('click', () => {
-      const lineRaw = b.dataset.line;
-      openDialog(b.dataset.decide, b.dataset.type, b.dataset.item, lineRaw === '' ? null : Number(lineRaw));
-    });
-  });
-}
-
-/* ── approval dialog ── */
-let dlgCtx = null;
-function openDialog(decide, itemType, itemId, lineIndex) {
-  dlgCtx = { decide, itemType, itemId, lineIndex };
-  $('dlgTitle').textContent = decide === 'approved' ? 'موافقة' : 'رفض';
-  $('dlgSub').textContent = decide === 'approved'
-    ? 'هنسجل موافقتك على البند ده. تقدر تضيف ملاحظة لو حابب.'
-    : 'هنسجل إنك مش موافق على البند ده. اكتب سبب الرفض عشان المكتب يظبطه.';
-  $('dlgOk').textContent = decide === 'approved' ? 'تأكيد الموافقة' : 'تأكيد الرفض';
-  $('dlgOk').className = 'btn-sm ' + (decide === 'approved' ? 'btn-yes' : 'btn-no');
-  $('dlgNote').value = '';
-  $('dlg').classList.add('open');
-  setTimeout(() => $('dlgNote').focus(), 60);
-}
-$('dlgCancel').addEventListener('click', () => { $('dlg').classList.remove('open'); dlgCtx = null; });
-$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) { $('dlg').classList.remove('open'); dlgCtx = null; } });
-$('dlgOk').addEventListener('click', async () => {
-  if (!dlgCtx) return;
-  const ctx = dlgCtx, note = str($('dlgNote').value);
-  $('dlg').classList.remove('open');
-  dlgCtx = null;
-  await submitApproval(ctx, note);
-});
-
-/* Write 3 — a new document in the approvals subcollection, append-only.
-   The key set is closed: kind, itemType, itemId, lineIndex (optional), decision,
-   note, at, by, byName. Nothing else may travel with it. */
-async function submitApproval(ctx, note) {
-  if (S.demo) return toast('دي معاينة ببيانات تجريبية', true);
-  if (!S.projectId) return;
-  const itemType = str(ctx.itemType), itemId = str(ctx.itemId);
-  if (!itemType || !itemId) return;
-  const payload = {
-    kind: ctx.lineIndex == null ? 'stage' : 'supply',
-    itemType: itemType,
-    itemId: itemId,
-    decision: ctx.decide === 'rejected' ? 'rejected' : 'approved',
-    note: str(note),
-    byName: S.byName,
-    by: S.uid,
-    at: Date.now()
-  };
-  if (ctx.lineIndex != null) payload.lineIndex = Number(ctx.lineIndex);
-  try {
-    const ref = await addDoc(collection(db, 'client_projects', S.projectId, 'approvals'), payload);
-    S.approvals.push({ id: ref.id, ...payload });
-    toast(payload.decision === 'approved' ? 'اتسجلت موافقتك' : 'اتسجل رفضك');
-    render();
-  } catch (e) {
-    toast('مش قادر أسجل ده دلوقتي، جرب تاني', true);
-  }
-}
-
-/* ── approval log ── */
-function itemLabel(itemType, itemId, lineIndex) {
-  const list = items(S.p, itemType);
-  const it = list.find(x => str(x.id) === str(itemId));
-  let label = it ? str(it.name) : str(itemId);
-  if (lineIndex != null && it) {
-    const subs = Array.isArray(it.subDetails) ? it.subDetails : [];
-    const s = subs[Number(lineIndex)];
-    if (s && str(s.name)) label += ' · ' + str(s.name);
-  }
-  return label || '—';
-}
-function fmtWhen(at) {
-  const n = num(at);
-  if (!n) return '';
-  try {
-    return new Date(n).toLocaleString('ar-EG', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-  } catch (e) { return ''; }
-}
-function renderApprovals(main) {
-  const list = S.approvals.slice().sort((a, b) => num(b.at) - num(a.at));
-  if (!list.length) { main.innerHTML = `<div class="empty">لسه ماوافقتش على حاجة</div>`; return; }
-  main.innerHTML = `<h2 style="font-size:15px;margin:2px 2px 10px">موافقاتي</h2>` + list.map(a => {
-    const ok = str(a.decision) === 'approved';
-    const line = a.lineIndex == null ? null : Number(a.lineIndex);
-    return `<div class="item">
-      <div class="row">
-        <div><div class="nm">${esc(itemLabel(str(a.itemType), str(a.itemId), line))}</div>
-          <div class="ln">${esc(str(a.kind) === 'supply' ? 'توريد' : 'مرحلة')}</div></div>
-        <span class="pill ${ok ? 'appr' : 'rej'}">${ok ? '✓ موافقة' : '✕ رفض'}</span>
-      </div>
-      ${str(a.note) ? `<div class="ln" style="color:var(--text3)">ملاحظتك: ${esc(a.note)}</div>` : ''}
-      <div class="ln" style="color:var(--text3);font-size:11px">${esc(fmtWhen(a.at))}</div>
-    </div>`;
-  }).join('');
 }
 
 /* ── payments ── */
@@ -946,15 +751,9 @@ const SAMPLE_PROJECT = {
   gallery: [],
   setup: { a: {}, tab: null, editOpen: false, editRequested: false }
 };
-const SAMPLE_APPROVALS = [
-  { kind: 'stage', itemType: 'finish', itemId: 's1', decision: 'approved', note: '', at: Date.now() - 7200e3 },
-  { kind: 'supply', itemType: 'finish', itemId: 's2', lineIndex: 1, decision: 'rejected', note: 'شوف لنا سعر أقل في التركيب', at: Date.now() - 1800e3 }
-];
-
 function startLayout() {
   S.p = SAMPLE_PROJECT;
   S.serverSetup = normalizeSetup(SAMPLE_PROJECT.setup);
-  S.approvals = SAMPLE_APPROVALS.slice();
   S.demo = true;
   const t0 = str(params.get('tab'));
   if (t0 && tabDefs().some(d => d.id === t0)) S.tab = t0;
