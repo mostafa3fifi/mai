@@ -1709,10 +1709,27 @@ function renderClientAccountsTab(body) {
   const clientAvailableBalance = Math.max(clientBalance, 0);
   const clientDueAfterBalance = Math.max(clientDueTotal - clientAvailableBalance, 0);
 
+  /* توريد العميل: كل بند أو دفعة معلّمة توريد عميل، وبيتحسب سواء البند بدأ ولا لأ. */
+  let csWhole = 0, csMat = 0, csLab = 0, csOther = 0;
+  [['finish', finish], ['furn', furn]].forEach(([type, arr]) => {
+    (arr || []).forEach((x, i) => {
+      if (!x) return;
+      if (x.clientSupply) { csWhole += getItemTotalCost(type, x, i); return; }
+      clientSupplyEntries(x).forEach(pay => {
+        const amt = Math.max(0, Number(pay.amount) || 0);
+        if (pay.kind === 'labor') csLab += amt;
+        else if (pay.kind === 'material') csMat += amt;
+        else csOther += amt;
+      });
+      csOther += Math.max(0, Number(x.clientSupplyValue) || 0);
+    });
+  });
+  const csTotal = csWhole + csMat + csLab + csOther;
+
   body.innerHTML = `
     <div class="client-banner"><div class="cb-icon">💳</div><div><div class="cb-title">حساباتك مع المكتب</div><div class="cb-sub">ملخص المطلوب والمدفوع</div></div></div>
     <div class="d-card" style="border-color:rgba(220,38,38,0.3);background:rgba(220,38,38,0.03);">
-      <div class="d-card-title" style="color:#dc2626;">💰 Total Due from Client</div>
+      <div class="d-card-title" style="color:#dc2626;">💰 المطلوب منك</div>
       <div style="text-align:center;padding:18px 0 14px;">
         <div style="font-size:38px;font-weight:900;color:#dc2626;">${fmt(clientDueAfterBalance)}</div>
         <div style="font-size:12px;color:var(--text3);margin-top:4px;">بعد خصم الرصيد المتاح</div>
@@ -1739,8 +1756,20 @@ function renderClientAccountsTab(body) {
           <div class="s-lbl">إجمالي نسبة إشراف</div>
         </div>
         ${scheduledDueAmount ? `<div class="s-card" style="background:rgba(220,38,38,0.06);"><div class="s-val" style="color:#dc2626;">${fmt(scheduledDueAmount)}</div><div class="s-lbl">دفعة مجدولة مستحقة</div></div>` : ''}
-        <div class="s-card" style="background:rgba(5,150,105,0.08);"><div class="s-val" style="color:#059669;">${fmt(clientAvailableBalance)}</div><div class="s-lbl">الرصيد المخصوم من العميل</div></div>
-        <div class="s-card" style="background:rgba(220,38,38,0.06);"><div class="s-val" style="color:#dc2626;">${fmt(clientDueAfterBalance)}</div><div class="s-lbl">المطلوب بعد الخصم</div></div>
+        <div class="s-card" style="background:rgba(5,150,105,0.08);"><div class="s-val" style="color:#059669;">${fmt(clientAvailableBalance)}</div><div class="s-lbl">رصيد العميل عند المكتب</div></div>
+      </div>
+    </div>
+    <div class="d-card">
+      <div class="d-card-title" style="color:#b45309;">📦 إجمالي توريدات العميل</div>
+      <div style="text-align:center;padding:14px 0 10px;">
+        <div style="font-size:32px;font-weight:900;color:#b45309;">${fmt(csTotal)}</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px;">حاجات جبتها إنت على حسابك في المشروع</div>
+      </div>
+      <div class="stat-g">
+        ${csMat ? `<div class="s-card" style="background:rgba(180,83,9,0.07);"><div class="s-val" style="color:#b45309;">${fmt(csMat)}</div><div class="s-lbl">خامات</div></div>` : ''}
+        ${csLab ? `<div class="s-card" style="background:rgba(180,83,9,0.07);"><div class="s-val" style="color:#b45309;">${fmt(csLab)}</div><div class="s-lbl">مصنعيات</div></div>` : ''}
+        ${csWhole ? `<div class="s-card" style="background:rgba(180,83,9,0.07);"><div class="s-val" style="color:#b45309;">${fmt(csWhole)}</div><div class="s-lbl">بنود توريد كاملة</div></div>` : ''}
+        ${csOther ? `<div class="s-card" style="background:rgba(180,83,9,0.07);"><div class="s-val" style="color:#b45309;">${fmt(csOther)}</div><div class="s-lbl">أخرى</div></div>` : ''}
       </div>
     </div>
     <div class="stat-g">
