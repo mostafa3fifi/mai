@@ -7276,6 +7276,7 @@ const EGYPT_GOVERNORATES = ['القاهرة','الجيزة','القليوبية'
 /* النسبة المقترحة لمصنعية المشروع حسب مكانه. اقتراح بس — مفيش أي سعر بيتغير لوحده. */
 function suggestedLaborFactor(governorate, compound){
   const g = String(governorate || '').trim();
+  if (!g) return 1;   // مفيش محافظة مسجلة = مفيش تعديل، المصنعية على مرجع القاهرة
   const inside = GREATER_CAIRO.indexOf(g) >= 0;
   const base = inside ? 1 : LABOR_OUTSIDE_GREATER_CAIRO;
   if (!compound) return base;
