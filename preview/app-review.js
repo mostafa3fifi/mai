@@ -7258,8 +7258,68 @@ window.deletePayment = async (i) => {
   renderPaymentsTab(document.getElementById('dashBody'));
 };
 
+/* ══════════════════════════════════════════════════════════════
+   مصنعية المحافظات — الإعدادات كلها هنا، ومرجع المصنعية هو القاهرة.
+   السؤال المفتوح (كمباوند خارج القاهرة الكبرى = 100% ولا 96%) بيتحدد
+   من سطر واحد بس: LABOR_COMPOUND_OUTSIDE_IS_ADDITIVE
+     true  → بتتجمع: 80% + 20% = 100%
+     false → بتتضرب: 80% × 1.2 = 96%
+   ══════════════════════════════════════════════════════════════ */
+const LABOR_REFERENCE_GOV = 'القاهرة';
+const GREATER_CAIRO = ['القاهرة','الجيزة','القليوبية'];
+const LABOR_OUTSIDE_GREATER_CAIRO = 0.80;   // خارج القاهرة الكبرى = 80% من مرجع القاهرة
+const LABOR_COMPOUND_ADD = 0.20;            // الكمباوند بيزوّد 20% من مرجع القاهرة
+const LABOR_COMPOUND_OUTSIDE_IS_ADDITIVE = true;
+
+const EGYPT_GOVERNORATES = ['القاهرة','الجيزة','القليوبية','الإسكندرية','الدقهلية','البحر الأحمر','البحيرة','الفيوم','الغربية','الإسماعيلية','المنوفية','المنيا','أسوان','أسيوط','بني سويف','بورسعيد','دمياط','جنوب سيناء','كفر الشيخ','مطروح','الأقصر','قنا','شمال سيناء','سوهاج','السويس','الوادي الجديد','الشرقية'];
+
+/* النسبة المقترحة لمصنعية المشروع حسب مكانه. اقتراح بس — مفيش أي سعر بيتغير لوحده. */
+function suggestedLaborFactor(governorate, compound){
+  const g = String(governorate || '').trim();
+  const inside = GREATER_CAIRO.indexOf(g) >= 0;
+  const base = inside ? 1 : LABOR_OUTSIDE_GREATER_CAIRO;
+  if (!compound) return base;
+  return LABOR_COMPOUND_OUTSIDE_IS_ADDITIVE ? base + LABOR_COMPOUND_ADD : base * (1 + LABOR_COMPOUND_ADD);
+}
+
+function saveLocation(field, value){
+  if (!currentProjectData.meta) currentProjectData.meta = {};
+  const loc = Object.assign({governorate:'', city:'', compound:false}, currentProjectData.meta.location || {});
+  loc[field] = value;
+  currentProjectData.meta.location = loc;
+  /* أول اقتراح بس. أي رقم كتبه المكتب بإيده (laborFactorManual) مبيتغيّرش أبداً لوحده. */
+  if (currentProjectData.meta.laborFactorManual !== true) {
+    currentProjectData.meta.laborFactor = suggestedLaborFactor(loc.governorate, loc.compound);
+  }
+  saveCurrentProject();
+  if (currentTab === 'info') renderInfoTab(document.getElementById('dashBody'));
+}
+
+function useSuggestedLaborFactor(){
+  if (!currentProjectData.meta) currentProjectData.meta = {};
+  const loc = currentProjectData.meta.location || {};
+  currentProjectData.meta.laborFactor = suggestedLaborFactor(loc.governorate, loc.compound);
+  currentProjectData.meta.laborFactorManual = false;
+  saveCurrentProject();
+  if (currentTab === 'info') renderInfoTab(document.getElementById('dashBody'));
+}
+
+function setLaborFactor(v){
+  if (!currentProjectData.meta) currentProjectData.meta = {};
+  const n = parseFloat(v);
+  currentProjectData.meta.laborFactor = isNaN(n) ? null : n / 100;
+  currentProjectData.meta.laborFactorManual = true;   // رقم مكتوب بإيد المكتب — ميتغيّرش لوحده
+  saveCurrentProject();
+}
+window.saveLocation = saveLocation;
+window.useSuggestedLaborFactor = useSuggestedLaborFactor;
+window.setLaborFactor = setLaborFactor;
+
 function renderInfoTab(body) {
   const m = currentProjectData.meta || {};
+  const loc = Object.assign({governorate:'', city:'', compound:false}, m.location || {});
+  const laborSuggested = suggestedLaborFactor(loc.governorate, loc.compound);
+  const laborFactorNow = (m.laborFactor === null || m.laborFactor === undefined) ? laborSuggested : Number(m.laborFactor);
   const finishSupRateDisplay = Math.round((parseFloat(m.finishSupRate??0.20))*100);
   const furnSupRateDisplay   = Math.round((parseFloat(m.furnSupRate??0.10))*100);
   // حساب إجمالي النسبة الحالية
@@ -7306,6 +7366,32 @@ function renderInfoTab(body) {
         </div>` : ''}
       </div>
       <div class="i-group"><label>ملاحظات</label><textarea id="i-notes" oninput="saveMeta('notes',this.value)">${m.notes||''}</textarea></div>
+    </div>
+    <div class="d-card" style="border-color:rgba(201,168,76,0.3);margin-top:8px;">
+      <div class="d-card-title" style="color:var(--gold);">📍 مكان المشروع ومصنعية المحافظة</div>
+      <div class="info-row">
+        <div class="i-group"><label>المحافظة</label>
+          <input id="i-gov" list="govList" value="${loc.governorate||''}" placeholder="القاهرة" onchange="saveLocation('governorate',this.value)">
+          <datalist id="govList">${EGYPT_GOVERNORATES.map(g=>`<option value="${g}"></option>`).join('')}</datalist>
+        </div>
+        <div class="i-group"><label>المدينة / المنطقة</label><input id="i-city" value="${loc.city||''}" placeholder="مدينة نصر" onchange="saveLocation('city',this.value)"></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--gold);margin:6px 0 10px;">
+        <input type="checkbox" id="i-compound" ${loc.compound?'checked':''} onchange="saveLocation('compound',this.checked)" style="width:16px;height:16px;accent-color:var(--gold);">
+        المشروع داخل كمباوند
+      </label>
+      <div class="info-row">
+        <div class="i-group"><label>مصنعية المشروع (٪ من مرجع القاهرة)</label>
+          <input type="number" id="i-laborf" min="0" max="200" value="${Math.round(laborFactorNow*100)}" oninput="setLaborFactor(this.value)">
+        </div>
+        <div class="i-group"><label>المقترح حسب المكان</label>
+          <input readonly value="${Math.round(laborSuggested*100)}٪" style="background:var(--cream3);color:var(--gold);font-weight:700;">
+        </div>
+      </div>
+      <button class="btn-sm btn-sm-outline" onclick="useSuggestedLaborFactor()">استخدم المقترح</button>
+      <div style="font-size:11px;color:var(--text3);line-height:1.7;padding:8px 4px 2px;">
+        مرجع المصنعية هو ${LABOR_REFERENCE_GOV}. المشروع خارج القاهرة الكبرى (${GREATER_CAIRO.join(' / ')}) بيتحسب ${Math.round(LABOR_OUTSIDE_GREATER_CAIRO*100)}٪ من مرجع القاهرة، والكمباوند بيزوّد ${Math.round(LABOR_COMPOUND_ADD*100)}٪ من المرجع. الرقم مقترح وبيتسجل مع المشروع — مش بيغيّر أي سعر لوحده، وأي رقم تكتبه بإيدك بيفضل زي ما هو.
+      </div>
     </div>
     <div class="d-card" style="border-color:rgba(201,168,76,0.3);margin-top:8px;">
       <div class="d-card-title" style="color:var(--gold);">📐 نسب المكتب وحسابات النسبة</div>
