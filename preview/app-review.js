@@ -1813,6 +1813,7 @@ function renderClientAccountsTab(body) {
 
 // ── WHATSAPP REPORT ──
 window.sendWhatsappReport = function() {
+  if (!laborFactorKnown()) { toast('⚠️ ' + LABOR_LOCATION_PROMPT + ' الأول — رسالة العميل فيها مصنعية، مش هتطلع من غير مكان.', 'error'); return; }
   const p = currentProjectData;
   const waNum = (p.meta?.clientWhatsapp || p.meta?.clientPhone || '').replace(/\D/g,'');
   if(!waNum) { toast('❌ رقم واتساب العميل غير موجود — أضفه في تاب البيانات', 'error'); return; }
@@ -2596,7 +2597,7 @@ window.openItemDetailsModal = function(type, id) {
     return subs.filter(s=>s.subType==='material').reduce((a,s)=>a+(Number(s.price)||0),0);
   }
   function getLabTotal() {
-    return subs.filter(s=>s.subType==='labor').reduce((a,s)=>a+laborSubPrice(s),0);
+    return subs.filter(s=>s.subType==='labor').reduce((a,s)=>a+laborSubEff(s),0);
   }
   function getGrandTotal() { return getMatTotal() + getLabTotal(); }
 
@@ -2619,7 +2620,7 @@ window.openItemDetailsModal = function(type, id) {
       <div class="details-row" data-idx="${i}">
         <input type="text" placeholder="اسم المصنعية" value="${s.name||''}"
           oninput="window._detailsUpdateSub(${i},'name',this.value)">
-        <input type="number" placeholder="السعر" value="${(Math.round(laborSubPrice(s)*100)/100)||''}"
+        <input type="number" placeholder="${laborSubPrice(s)===null ? LABOR_LOCATION_PROMPT : 'السعر'}" value="${laborSubPrice(s)===null ? '' : ((Math.round(laborSubPrice(s)*100)/100)||'')}"
           oninput="window._detailsUpdateLaborSub(${i},this.value)">
         <button class="details-row-del" onclick="window._detailsDelSub(${i})">✕</button>
       </div>`).join('');
@@ -7292,6 +7293,7 @@ function projectLaborFactor(){
   const m = (currentProjectData && currentProjectData.meta) || {};
   const f = m.laborFactor;
   if (f === null || f === undefined || f === '' || isNaN(Number(f))) {
+    if (!laborFactorKnown()) return null;   /* مفيش مكان متحدد = مفيش معامل */
     const loc = m.location || {};
     return suggestedLaborFactor(loc.governorate, loc.compound);
   }
@@ -7300,12 +7302,37 @@ function projectLaborFactor(){
 
 /* مصنعية السطر اللي بتتحسب فعلاً = مرجع القاهرة × معامل المشروع،
    إلا لو السطر ده مكتوب بإيد المكتب (laborManual) فبيفضل رقمه زي ما هو. */
+const LABOR_LOCATION_PROMPT = 'يرجى تحديد مكان المشروع';
+
+/* المكان متحدد؟ (محافظة مكتوبة أو معامل اتحدد بإيد المكتب) */
+function laborFactorKnown(){
+  const m = (currentProjectData && currentProjectData.meta) || {};
+  const f = m.laborFactor;
+  if (f !== null && f !== undefined && f !== '' && !isNaN(Number(f))) return true;
+  const loc = m.location || {};
+  return !!String(loc.governorate || '').trim();
+}
+
+/* رقم المصنعية اللي بيتعرض: null معناها «مفيش مكان متحدد» فبنعرض الطلب بدل الرقم. */
 function laborOf(c){
-  if (!c) return 0;
+  if (!c) return null;
   const base = Number(c.labor) || 0;
   if (c.laborManual === true) return (c.laborOverride === null || c.laborOverride === undefined) ? base : Number(c.laborOverride) || 0;
+  if (!laborFactorKnown()) return null;
   return Math.round(base * projectLaborFactor() * 100) / 100;
 }
+
+/* للجمع الداخلي بس: لو المكان مش متحدد بنجمع على مرجع القاهرة زي ما هو مسجل،
+   من غير أي معامل — وكل مكان بيعرض مصنعية بيوري الطلب بدل الرقم. */
+function laborEff(c){
+  const v = laborOf(c);
+  return (v === null || v === undefined) ? (Number(c && c.labor) || 0) : v;
+}
+function laborSubEff(s){
+  const v = laborSubPrice(s);
+  return (v === null || v === undefined) ? (Number(s && s.price) || 0) : v;
+}
+function laborPromptHtml(){ return '<span style="font-size:11px;color:#b45309;font-weight:700;">' + LABOR_LOCATION_PROMPT + '</span>'; }
 window.laborOf = laborOf;
 window.projectLaborFactor = projectLaborFactor;
 
@@ -7350,15 +7377,18 @@ window.setLaborFactor = setLaborFactor;
    ══════════════════════════════════════════════════════════════════════ */
 const MARKET_SEED = [
   {key:'priceCementTon', label:'طن الأسمنت', unit:'ج/طن', kind:'range', min:3720, max:4030,
-   asOf:'2026-12-12', sourceName:'بحث سوق القاهرة', sourceUrl:'', note:'السعر بيتحرك كل شوية — راجع قبل ما تعتمده'},
+   asOf:'2026-12-12', sourceName:'Borsa Egypt', sourceUrl:'https://borsaegy.com',
+   note:'اتقرأ 12 ديسمبر 2026 الساعة 6:30 م · نفس الاتجاه عند Tashteeby (11 ديسمبر) وShalaby (5 ديسمبر)'},
   {key:'priceSandM3', label:'م³ الرمل (توريد)', unit:'ج/م³', kind:'range', min:250, max:255,
-   asOf:'2026-12-12', sourceName:'بحث سوق القاهرة', sourceUrl:'', note:'المحجر 125 ج/م³، والتوريد للموقع 250–255'},
+   asOf:'2026-12-12', sourceName:'Borsa Egypt', sourceUrl:'https://borsaegy.com',
+   note:'المحجر 125 ج/م³، والتوريد للموقع 250–255'},
   {key:'pricePorcelainEg60x120', label:'بورسلين مصري 60×120', unit:'ج/م²', kind:'range', min:403, max:616,
-   asOf:'2026-12-12', sourceName:'بحث سوق القاهرة', sourceUrl:'', note:'الفروق بين الماركات والمقاسات'},
+   asOf:'2026-12-12', sourceName:'Elmargi Ceramics', sourceUrl:'',
+   note:'الفروق بين الماركات والمقاسات · لينك المصدر مش مرفق'},
   {key:'', label:'الزلط', unit:'ج/م³', kind:'quote', value:275,
-   asOf:'2026-12-12', sourceName:'بحث سوق القاهرة', sourceUrl:'', note:'مفيش بند مخصص ليه في دفتر الأسعار'},
+   asOf:'2026-12-12', sourceName:'Borsa Egypt', sourceUrl:'https://borsaegy.com', note:'مفيش بند مخصص ليه في دفتر الأسعار'},
   {key:'', label:'السن / الزلط الصغير', unit:'ج/م³', kind:'quote', value:250,
-   asOf:'2026-12-12', sourceName:'بحث سوق القاهرة', sourceUrl:'', note:'مفيش بند مخصص ليه في دفتر الأسعار'}
+   asOf:'2026-12-12', sourceName:'Borsa Egypt', sourceUrl:'https://borsaegy.com', note:'مفيش بند مخصص ليه في دفتر الأسعار'}
 ];
 
 function marketRangeText(m){
@@ -7386,7 +7416,9 @@ async function loadMarketRows(){
 async function loadPriceBookValues(){
   try{
     const snap = await fb.getDoc(hasratSettingsRef());
-    return snap && snap.exists() ? (snap.data() || {}) : {};
+    const data = (snap && snap.exists()) ? (snap.data() || {}) : {};
+    /* دفتر الأسعار متخزن جوه prices في مستند الإعدادات، مش على السطح. */
+    return (data && typeof data.prices === 'object' && data.prices) ? data.prices : data;
   }catch(e){ return {}; }
 }
 
@@ -7455,7 +7487,7 @@ function renderMarketModal(overlay, rows, book){
 window.takeMarketPrice = async function(key, value){
   if (!key) return;
   try{
-    await fb.setDoc(hasratSettingsRef(), {[key]: Number(value)}, { merge: true });
+    await fb.setDoc(hasratSettingsRef(), { prices: { [key]: Number(value) }, updatedAt: new Date().toISOString() }, { merge: true });
     toast('✓ اتحدّث ' + key + ' لـ ' + fmt(value), 'success');
   }catch(e){ toast('❌ مش قادر أكتب في دفتر الأسعار', 'error'); return; }
   window.openMarketPricesModal();
@@ -7465,6 +7497,7 @@ function renderInfoTab(body) {
   const m = currentProjectData.meta || {};
   const loc = Object.assign({governorate:'', city:'', compound:false}, m.location || {});
   const laborSuggested = suggestedLaborFactor(loc.governorate, loc.compound);
+  const laborKnown = laborFactorKnown();
   const laborFactorNow = (m.laborFactor === null || m.laborFactor === undefined) ? laborSuggested : Number(m.laborFactor);
   const finishSupRateDisplay = Math.round((parseFloat(m.finishSupRate??0.20))*100);
   const furnSupRateDisplay   = Math.round((parseFloat(m.furnSupRate??0.10))*100);
@@ -7528,10 +7561,10 @@ function renderInfoTab(body) {
       </label>
       <div class="info-row">
         <div class="i-group"><label>مصنعية المشروع (٪ من مرجع القاهرة)</label>
-          <input type="number" id="i-laborf" min="0" max="200" value="${Math.round(laborFactorNow*100)}" oninput="setLaborFactor(this.value)">
+          <input type="number" id="i-laborf" min="0" max="200" value="${laborKnown ? Math.round(laborFactorNow*100) : ''}" placeholder="${laborKnown ? '' : LABOR_LOCATION_PROMPT}" oninput="setLaborFactor(this.value)">
         </div>
         <div class="i-group"><label>المقترح حسب المكان</label>
-          <input readonly value="${Math.round(laborSuggested*100)}٪" style="background:var(--cream3);color:var(--gold);font-weight:700;">
+          <input readonly value="${laborKnown ? Math.round(laborSuggested*100)+'٪' : LABOR_LOCATION_PROMPT}" style="background:var(--cream3);color:${laborKnown?'var(--gold)':'#b45309'};font-weight:700;">
         </div>
       </div>
       <button class="btn-sm btn-sm-outline" onclick="useSuggestedLaborFactor()">استخدم المقترح</button>
@@ -7935,6 +7968,7 @@ function sendWhatsappReport() {
 window.sendWhatsappReport = sendWhatsappReport;
 
 function openReport(type) {
+  if (!laborFactorKnown()) { toast('⚠️ ' + LABOR_LOCATION_PROMPT + ' الأول — التقرير فيه مصنعية، مش هيطلع من غير مكان.', 'error'); return; }
   const isOffice = type === 'office';
   const isEngineerReport = currentRole === 'engineer';
   const isClientReport = currentRole === 'client';
@@ -9232,7 +9266,7 @@ function getLinkedCrewLabor(type, item, index) {
     const matches = String(c.linkedItemId ?? '') === String(index)
       || (item?.id && String(c.linkedItemId ?? '') === String(item.id))
       || (c.linkedItemName && item?.name && c.linkedItemName === item.name);
-    return sameType && matches ? sum + laborOf(c) : sum;
+    return sameType && matches ? sum + laborEff(c) : sum;
   }, 0);
 }
 
@@ -9268,8 +9302,9 @@ function laborPaidOnItem(item){
 /* مصنعية سطر التفاصيل (الحصر): نفس قاعدة سطور الطاقم.
    price = مرجع القاهرة، والمعامل بيتطبق وقت القراءة، إلا لو السطر مكتوب بإيد المكتب. */
 function laborSubPrice(s){
-  if (!s) return 0;
+  if (!s) return null;
   if (s.laborManual === true) return (s.laborOverride === null || s.laborOverride === undefined) ? (Number(s.price) || 0) : (Number(s.laborOverride) || 0);
+  if (!laborFactorKnown()) return null;
   return Math.round((Number(s.price) || 0) * projectLaborFactor() * 100) / 100;
 }
 window.laborSubPrice = laborSubPrice;
@@ -9285,7 +9320,7 @@ window._detailsUpdateLaborSub = function(i, value){
 
 function laborSubsTotal(item){
   return (Array.isArray(item && item.subDetails) ? item.subDetails : [])
-    .filter(s => s && s.subType === 'labor').reduce((a,s) => a + laborSubPrice(s), 0);
+    .filter(s => s && s.subType === 'labor').reduce((a,s) => a + laborSubEff(s), 0);
 }
 function itemNameOf(x){ return String((x && (x.name || x.item)) || '').trim(); }
 function crewIndexForItem(type, item, index){
@@ -9307,7 +9342,7 @@ function itemContract(type, item, index){
   const onItem = laborPaidOnItem(item);
   if(ci >= 0){
     const c = ((currentProjectData && currentProjectData.crew) || [])[ci] || {};
-    const labor = laborOf(c);
+    const labor = laborEff(c);
     const agreed = labor > 0 ? labor : laborSubsTotal(item);
     const own = (Array.isArray(c.payments) ? c.payments : []).reduce((a,p) => a + (Number(p && p.amount) || 0), 0);
     const paid = own + onItem;
@@ -9330,7 +9365,7 @@ function crewContract(c, raw){
   const own = (Array.isArray(c && c.payments) ? c.payments : []).reduce((a,p) => a + (Number(p && p.amount) || 0), 0);
   const li = crewLinkedItem(c, raw);
   const onItem = li ? laborPaidOnItem(li) : 0;
-  const agreed = laborOf(c);
+  const agreed = laborEff(c);
   return { agreed, own, onItem, paid: own + onItem, remaining: agreed - (own + onItem) };
 }
 /* مرتجع على بند: بيتخصم من حساب المورد بس، وبيتضاف لحساب العميل (زي التطبيق).
@@ -9543,8 +9578,8 @@ function renderCrewTab(body) {
           <div style="background:rgba(201,168,76,0.08);border-radius:8px;padding:10px;text-align:center;border:1px solid rgba(201,168,76,0.2);">
             <div style="font-size:11px;color:var(--text3);margin-bottom:2px;">🔨 مصنعية البند</div>
             ${c.linkedItemName ? `<div style="font-size:9px;color:var(--gold);margin-bottom:4px;font-weight:700;">${c.linkedItemName}</div>` : ''}
-            <div style="font-size:14px;font-weight:900;color:var(--gold);">${fmt(laborOf(c))}</div>
-            ${(Number(c.labor)||0) && Math.abs(laborOf(c)-(Number(c.labor)||0))>0.004 ? `<div style="font-size:9px;color:var(--text3);margin-top:2px;">من ${fmt(Number(c.labor)||0)} × ${Math.round(projectLaborFactor()*100)}٪</div>` : (c.laborManual ? `<div style="font-size:9px;color:var(--text3);margin-top:2px;">✍️ رقم مكتوب بإيدك</div>` : '')}
+            <div style="font-size:14px;font-weight:900;color:var(--gold);">${laborOf(c)===null ? laborPromptHtml() : fmt(laborOf(c))}</div>
+            ${laborOf(c)===null ? '' : ((Number(c.labor)||0) && Math.abs(laborOf(c)-(Number(c.labor)||0))>0.004 ? `<div style="font-size:9px;color:var(--text3);margin-top:2px;">من ${fmt(Number(c.labor)||0)} × ${Math.round(projectLaborFactor()*100)}٪</div>` : (c.laborManual ? `<div style="font-size:9px;color:var(--text3);margin-top:2px;">✍️ رقم مكتوب بإيدك</div>` : ''))}
           </div>
           <div style="background:rgba(5,150,105,0.08);border-radius:8px;padding:10px;text-align:center;border:1px solid rgba(5,150,105,0.2);">
             <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">إجمالي المدفوع</div>
@@ -9553,7 +9588,7 @@ function renderCrewTab(body) {
           </div>
           <div style="background:${remaining>0?'rgba(220,38,38,0.08)':'rgba(5,150,105,0.08)'};border-radius:8px;padding:10px;text-align:center;border:1px solid ${remaining>0?'rgba(220,38,38,0.2)':'rgba(5,150,105,0.2)'};">
             <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">المتبقي</div>
-            <div style="font-size:14px;font-weight:900;color:${remaining>0?'#dc2626':'#059669'};">${fmt(remaining)}</div>
+            <div style="font-size:14px;font-weight:900;color:${remaining>0?'#dc2626':'#059669'};">${laborFactorKnown() ? fmt(remaining) : laborPromptHtml()}</div>
           </div>
         </div>
         <!-- سجل الدفعات -->
@@ -9646,7 +9681,8 @@ function openAddCrewModal(editIdx = null) {
       </div>
       <div class="form-g" style="background:rgba(201,168,76,0.06);border:1px solid rgba(201,168,76,0.2);border-radius:8px;padding:12px 14px;margin-top:4px;">
         <label style="color:var(--gold);font-weight:900;">🔨 مصنعية المقاول على هذا البند (جنيه)</label>
-        <input type="number" id="crew-labor" value="${(Number(c.labor)||0)||c.laborManual ? (Math.round(laborOf(c)*100)/100) : ''}" placeholder="0" style="margin-top:6px;">
+        <input type="number" id="crew-labor" value="${laborOf(c)===null ? '' : ((Math.round(laborOf(c)*100)/100)||'')}" placeholder="${laborOf(c)===null ? LABOR_LOCATION_PROMPT : '0'}" style="margin-top:6px;">
+        ${laborOf(c)===null ? `<div style="font-size:11px;color:#b45309;font-weight:700;margin-top:4px;">${LABOR_LOCATION_PROMPT} — سعر المصنعية بيتحسب بعد ما تحدد المحافظة من بيانات المشروع.</div>` : ''}
         <div style="font-size:11px;color:var(--text3);margin-top:6px;line-height:1.6;">
           ${(Number(c.labor)||0) ? `مرجع القاهرة: <strong>${fmt(Number(c.labor)||0)}</strong> · معامل المشروع: <strong>${Math.round(projectLaborFactor()*100)}٪</strong>${c.laborManual?' · الرقم المكتوب بإيدك مش بيتغير مع المحافظة':''}<br>` : ''}
           هذا المبلغ يُضاف تلقائياً لإجمالي البند المرتبط في تاب التشطيبات.<br>
