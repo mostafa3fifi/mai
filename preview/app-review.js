@@ -1670,6 +1670,10 @@ function renderAccountsTab(body) {
 // ── CLIENT ACCOUNTS TAB ── (للعميل فقط — بدون تفاصيل أرباح)
 function renderClientAccountsTab(body) {
   const p = currentProjectData;
+  const isAdmin = currentRole === 'admin';
+  const _perms = (p.meta && p.meta.clientPerms) || {};
+  const showPays = isAdmin || _perms.payments !== false;
+  const showBalance = isAdmin || _perms.balance !== false;
   const finish = p.finish || [];
   const furn   = p.furn   || [];
   const finishSupRate = parseFloat(p.meta?.finishSupRate ?? 0.20);
@@ -1729,6 +1733,7 @@ function renderClientAccountsTab(body) {
 
   body.innerHTML = `
     <div class="client-banner"><div class="cb-icon">💳</div><div><div class="cb-title">حساباتك مع المكتب</div><div class="cb-sub">ملخص المطلوب والمدفوع</div></div></div>
+    ${showPays ? `
     <div class="d-card" style="border-color:rgba(220,38,38,0.3);background:rgba(220,38,38,0.03);">
       <div class="d-card-title" style="color:#dc2626;">💰 المطلوب منك</div>
       <div style="text-align:center;padding:18px 0 14px;">
@@ -1757,9 +1762,13 @@ function renderClientAccountsTab(body) {
           <div class="s-lbl">إجمالي نسبة إشراف</div>
         </div>
         ${scheduledDueAmount ? `<div class="s-card" style="background:rgba(220,38,38,0.06);"><div class="s-val" style="color:#dc2626;">${fmt(scheduledDueAmount)}</div><div class="s-lbl">دفعة مجدولة مستحقة</div></div>` : ''}
-        <div class="s-card" style="background:rgba(5,150,105,0.08);"><div class="s-val" style="color:#059669;">${fmt(clientAvailableBalance)}</div><div class="s-lbl">رصيد العميل عند المكتب</div></div>
+        ${showBalance ? `<div class="s-card" style="background:rgba(5,150,105,0.08);"><div class="s-val" style="color:#059669;">${fmt(clientAvailableBalance)}</div><div class="s-lbl">رصيد العميل عند المكتب</div></div>` : ''}
       </div>
-    </div>
+    </div>` : ''}
+    ${(!showPays && showBalance) ? `<div class="d-card">
+      <div class="d-card-title" style="color:#059669;">💳 رصيد العميل عند المكتب</div>
+      <div style="text-align:center;padding:18px 0 14px;"><div style="font-size:38px;font-weight:900;color:#059669;">${fmt(clientAvailableBalance)}</div><div style="font-size:12px;color:var(--text3);margin-top:4px;">المتبقي من مدفوعاتك عند المكتب</div></div>
+    </div>` : ''}
     <div class="d-card">
       <div class="d-card-title" style="color:#b45309;">📦 إجمالي توريدات العميل</div>
       <div style="text-align:center;padding:14px 0 10px;">
@@ -1774,19 +1783,18 @@ function renderClientAccountsTab(body) {
       </div>
     </div>
     <div class="stat-g">
-      <div class="s-card" style="background:rgba(5,150,105,0.08);">
+      ${showPays ? `<div class="s-card" style="background:rgba(5,150,105,0.08);">
         <div class="s-val" style="color:#059669;">${fmt(clientPaid)}</div>
         <div class="s-lbl">إجمالي ما دفعته</div>
-      </div>
+      </div>` : ''}
       <div class="s-card">
         <div class="s-val" style="color:var(--gold);">${p.meta?.progress||0}%</div>
         <div class="s-lbl">نسبة الإنجاز</div>
       </div>
     </div>
-    <div class="d-card">
+    ${showPays ? `<div class="d-card">
       <div class="d-card-title">📋 تفصيل دفعاتك</div>
       ${(p.payments||[]).length ? `
-        <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">تفاصيل السيراميك والبورسلين والأسعار تظهر Admin only. حوائط السيراميك تظهر للحمام والمطبخ فقط.</div>
       <div class="d-table-wrap"><table class="d-table">
           <tr><th>التاريخ</th><th>المبلغ</th><th>ملاحظة</th></tr>
           ${(p.payments||[]).map(x=>`<tr><td style="text-align:right;padding-right:12px;">${x.date||'—'}</td><td style="color:#059669;font-weight:700;">${fmt(x.amount)}</td><td style="font-size:12px;color:var(--text2);">${x.note||'—'}</td></tr>`).join('')}
@@ -1796,7 +1804,7 @@ function renderClientAccountsTab(body) {
           </tr>
         </table></div>
       ` : '<div style="text-align:center;padding:20px;color:var(--text3);">لا توجد دفعات مسجلة بعد</div>'}
-    </div>
+    </div>` : ''}
   `;
 }
 
@@ -9654,6 +9662,23 @@ function openClientPermissionsModal() {
   document.body.appendChild(modal);
 }
 
+/* The switches live on projects/{id}, but the app and the site's client pages
+   both read client_projects/{id}. Mirror just the permission block into the
+   published copy so every surface reads one answer. This never creates the
+   copy: if the office has not published the project yet, there is nothing to
+   mirror into and we leave it alone. */
+async function mirrorClientPerms(projectId) {
+  const id = projectId || currentProjectId;
+  if (!id || !currentProjectData || !currentProjectData.meta) return;
+  try {
+    const ref = fb.doc(fb.db, 'client_projects', id);
+    const snap = await fb.getDoc(ref);
+    if (!snap.exists()) return;
+    await fb.setDoc(ref, { meta: { clientPerms: currentProjectData.meta.clientPerms || {} } }, { merge: true });
+  } catch (e) { console.warn('client perms mirror failed', e); }
+}
+window.mirrorClientPerms = mirrorClientPerms;
+
 async function saveClientPermissions() {
   const keys = ['finish','furn','gallery','payments','balance','engineer','setup'];
   const perms = {};
@@ -9661,6 +9686,7 @@ async function saveClientPermissions() {
   if(!currentProjectData.meta) currentProjectData.meta = {};
   currentProjectData.meta.clientPerms = perms;
   await saveCurrentProject();
+  await mirrorClientPerms();
   document.getElementById('clientPermsModal')?.remove();
   toast('✓ تم حفظ Client Settings','success');
 }
