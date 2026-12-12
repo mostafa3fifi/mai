@@ -9736,3 +9736,23 @@ window.addEventListener('load', () => {
   }
 });
 
+
+
+/* Tap or click a field and the whole value is selected, so typing replaces it instead of appending.
+   Delegated, so it covers fields inside modals and rows that are created later. */
+(function(){
+  if (window.__maiSelectAll) return; window.__maiSelectAll = true;
+  var skip = {checkbox:1,radio:1,file:1,range:1,color:1,date:1,time:1,'datetime-local':1,month:1,week:1,button:1,submit:1,reset:1,image:1,hidden:1};
+  document.addEventListener('focusin', function(e){
+    var el = e.target;
+    if (!el || !el.tagName) return;
+    var t = el.tagName.toLowerCase();
+    if (t !== 'input' && t !== 'textarea') return;
+    if (t === 'input') {
+      var ty = (el.getAttribute('type') || 'text').toLowerCase();
+      if (skip[ty]) return;
+    }
+    if (el.readOnly || el.disabled) return;
+    try { el.select(); } catch (err) {}
+  });
+})();
