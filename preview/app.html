@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>تطبيق متابعة المشروع | مصطفى عفيفي للتشطيبات والديكور</title>
-<meta name="description" content="تطبيق أندرويد لعملاء مصطفى عفيفي للتشطيبات: تابع بنود شقتك أو فيلتك، اللي اتنفذ، المدفوع والمتبقي، ووافق على كل بند واختيارات التأسيس من الموبايل. المنوفية، الدقهلية، القاهرة الجديدة، ٦ أكتوبر والشيخ زايد.">
+<meta name="description" content="تطبيق أندرويد لعملاء مصطفى عفيفي للتشطيبات: تابع بنود شقتك أو فيلتك، اللي اتنفذ، المدفوع والمتبقي، واختيارات التأسيس من الموبايل. المنوفية، الدقهلية، القاهرة الجديدة، ٦ أكتوبر والشيخ زايد.">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#0e0c09">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="مصطفى عفيفي للتشطيبات والديكور">
 <meta property="og:title" content="تطبيق متابعة المشروع | مصطفى عفيفي للتشطيبات">
-<meta property="og:description" content="بنود مشروعك، اللي اتنفذ، المدفوع والمتبقي، وموافقتك على كل بند من الموبايل.">
+<meta property="og:description" content="بنود مشروعك، اللي اتنفذ، المدفوع والمتبقي من الموبايل.">
 <meta property="og:image" content="https://mostafa3fifi.github.io/mai/og-image.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -79,7 +79,6 @@ a{text-decoration:none;color:inherit;}
 .phone .row:last-child{border-bottom:0;}
 .phone .tag{font-size:10px;font-weight:800;padding:2px 9px;border-radius:20px;}
 .t-ok{background:rgba(5,150,105,0.12);color:#059669;}
-.t-wait{background:rgba(220,38,38,0.10);color:#dc2626;}
 .t-half{background:rgba(201,168,76,0.16);color:var(--gold-dk);}
 .phone .bar{height:6px;background:var(--cream3);border-radius:20px;margin:12px 0 4px;overflow:hidden;}
 .phone .bar span{display:block;height:100%;width:62%;background:var(--gold);border-radius:20px;}
@@ -98,14 +97,6 @@ h2{font-size:clamp(24px,3.2vw,34px);font-weight:900;line-height:1.2;margin-botto
 .card .ico{font-size:22px;margin-bottom:10px;}
 .card h3{font-size:15.5px;font-weight:900;margin-bottom:6px;}
 .card p{font-size:13.5px;color:var(--text2);}
-
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:s;}
-@media(max-width:760px){ .steps{grid-template-columns:1fr;} }
-.step{background:var(--cream2);border-radius:var(--r);padding:22px 20px;position:relative;}
-.step::before{counter-increment:s;content:counter(s);position:absolute;top:16px;left:20px;
-  font-family:'Playfair Display',serif;font-style:italic;font-size:26px;color:var(--gold);opacity:0.6;}
-.step h3{font-size:15px;font-weight:900;margin-bottom:6px;}
-.step p{font-size:13.5px;color:var(--text2);}
 
 /* download */
 .dl{background:var(--dark);color:#fff;border-radius:20px;padding:44px 38px;display:grid;
@@ -160,7 +151,7 @@ footer img{height:96px;width:auto;margin:0 auto 8px;filter:brightness(0) invert(
     <div>
       <span class="kicker">تطبيق العميل</span>
       <h1>مشروعك <em>تحت عينك</em><br>من أول بند لآخر دفعة</h1>
-      <p>كل بند في شقتك أو فيلتك بصورته وسعره واللي اتدفع فيه، والموافقة بضغطة من الموبايل. مفيش ورق ضايع ولا اتصال تسأل فيه وصلتوا لفين.</p>
+      <p>كل بند في شقتك أو فيلتك بصورته وسعره واللي اتدفع فيه. مفيش ورق ضايع ولا اتصال تسأل فيه وصلتوا لفين.</p>
       <div class="hero-actions">
         <a class="btn-gold" href="https://wa.me/201115611777">💬 اطلب التطبيق على واتساب</a>
         <a class="btn-ghost" href="client.html">عندك كود؟ ادخل مشروعك</a>
@@ -174,7 +165,6 @@ footer img{height:96px;width:auto;margin:0 auto 8px;filter:brightness(0) invert(
         <div class="bar"><span></span></div>
         <div class="row"><span>كهرباء</span><span class="tag t-ok">✓ متفق عليه</span></div>
         <div class="row"><span>سباكة</span><span class="tag t-half">قيد التنفيذ</span></div>
-        <div class="row"><span>محارة</span><span class="tag t-wait">مستني موافقتك</span></div>
         <div class="row"><span>المدفوع</span><span style="font-weight:900;color:#059669;">180,000 ج.م</span></div>
         <div class="row"><span>المتبقي</span><span style="font-weight:900;color:var(--gold-dk);">70,000 ج.م</span></div>
       </div>
@@ -190,21 +180,9 @@ footer img{height:96px;width:auto;margin:0 auto 8px;filter:brightness(0) invert(
     <div class="grid">
       <div class="card"><div class="ico">📋</div><h3>بنود المشروع</h3><p>خامات ومصنعية كل بند، وواضح إيه اللي اتنفذ وإيه اللي لسه.</p></div>
       <div class="card"><div class="ico">💳</div><h3>المدفوع والمتبقي</h3><p>كل دفعة بتاريخها، ورصيدك مع المكتب قدامك في أي وقت.</p></div>
-      <div class="card"><div class="ico">✅</div><h3>موافقتك على البنود</h3><p>توافق على البند أو ترفضه بملاحظة مكتوبة، وملاحظتك بتوصل للمكتب.</p></div>
       <div class="card"><div class="ico">🧾</div><h3>ورقة الاختيارات</h3><p>اختيارات التأسيس (سباكة وكهرباء وغيرها) بتوصلك تختارها وتبعتها من التطبيق.</p></div>
       <div class="card"><div class="ico">📷</div><h3>صور التنفيذ</h3><p>صور المشروع أول بأول، تشوف الشغل وهو بيتم مش بعد ما يخلص.</p></div>
       <div class="card"><div class="ico">📈</div><h3>نسبة الإنجاز</h3><p>تعرف إنت فين من المشروع، وملاحظات المهندس المسؤول عنك.</p></div>
-    </div>
-  </section>
-
-  <section class="wrap" style="padding-top:0;">
-    <div class="eyebrow">الموافقة على البنود</div>
-    <h2>الموافقة على البند من الموبايل</h2>
-    <p class="lead">التطبيق بيعرض البنود وورقة الاختيارات، وبيسمح للعميل يوافق أو يكتب ملاحظته بدل المكالمات والورق.</p>
-    <div class="steps">
-      <div class="step"><h3>البنود بتتسجل على المشروع</h3><p>الخامات والمصنعية والسعر بيتسجلوا على كل بند.</p></div>
-      <div class="step"><h3>البند بيظهر في التطبيق</h3><p>تفاصيل البند وورقة الاختيارات لو الدور عليها.</p></div>
-      <div class="step"><h3>توافق أو تكتب ملاحظتك</h3><p>موافقة بضغطة أو ملاحظة مكتوبة، والمكتب بيشوفها على المشروع.</p></div>
     </div>
   </section>
 
@@ -271,7 +249,7 @@ footer img{height:96px;width:auto;margin:0 auto 8px;filter:brightness(0) invert(
   "applicationCategory":"BusinessApplication",
   "operatingSystem":"Android",
   "inLanguage":"ar",
-  "description":"تطبيق عميل متابعة مشروعات التشطيب: بنود المشروع، المدفوع والمتبقي، الموافقة على البنود واختيارات التأسيس، صور التنفيذ ونسبة الإنجاز.",
+  "description":"تطبيق عميل متابعة مشروعات التشطيب: بنود المشروع، المدفوع والمتبقي، اختيارات التأسيس، صور التنفيذ ونسبة الإنجاز.",
   "author":{"@type":"Organization","name":"مصطفى عفيفي للتشطيبات والديكور","url":"https://mostafa3fifi.github.io/mai/","telephone":"+201115611777"},
   "areaServed":["المنوفية","الدقهلية","القاهرة الجديدة","٦ أكتوبر","الشيخ زايد"]
 }
