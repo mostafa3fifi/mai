@@ -16,6 +16,10 @@ The rule in one line: **the stored labour figure is always the Cairo reference, 
 | `crew[i].labor` | number | `>= 0` | **Cairo reference labour for this row.** Never a discounted figure. |
 | `crew[i].laborManual` | boolean | `true` / `false` | `true` when this row's figure was typed by hand. That row stops following the project factor. |
 | `crew[i].laborOverride` | number or null | `>= 0` | The figure the office typed for this row. Only read when `laborManual` is `true`. |
+| `item.subDetails[j].subType` | string | `labor` / `material` | A line inside the item's breakdown (الحصر). Only `labor` lines take the factor. |
+| `item.subDetails[j].price` | number | `>= 0` | For a `labor` line this is the **Cairo reference**, same rule as `crew[i].labor`. Material lines are not touched. |
+| `item.subDetails[j].laborManual` | boolean | `true` / `false` | `true` when that labour line was typed by hand. It stops following the project factor. |
+| `item.subDetails[j].laborOverride` | number or null | `>= 0` | The typed figure for that labour line. Only read when `laborManual` is `true`. |
 
 ## Derived values
 
@@ -35,12 +39,14 @@ suggestedLaborFactor(governorate, compound):
 effectiveLabour(crew row) =
   laborManual === true  ->  laborOverride
   otherwise             ->  round(crew[i].labor * projectFactor, 2)
+
+effectiveLabour(sub line) = the same rule on item.subDetails[j].price
 ```
 
 Every total that involves labour (item line total, supervision base, crew account, printed reports, WhatsApp report) reads the effective value. Nothing computes `crew[i].labor` directly.
 
 ## Where it lives
 
-`preview/app-review.js`: the constants block above `renderInfoTab` (`LABOR_REFERENCE_GOV`, `GREATER_CAIRO`, `LABOR_OUTSIDE_GREATER_CAIRO`, `LABOR_COMPOUND_ADD`, `LABOR_COMPOUND_OUTSIDE_IS_ADDITIVE`), and the functions `suggestedLaborFactor()`, `projectLaborFactor()`, `laborOf()`.
+`preview/app-review.js`: the constants block above `renderInfoTab` (`suggestedLaborFactor()`, `projectLaborFactor()`, `laborOf()` for crew rows, `laborSubPrice()` for الحصر labour lines) (`LABOR_REFERENCE_GOV`, `GREATER_CAIRO`, `LABOR_OUTSIDE_GREATER_CAIRO`, `LABOR_COMPOUND_ADD`, `LABOR_COMPOUND_OUTSIDE_IS_ADDITIVE`), and the functions `suggestedLaborFactor()`, `projectLaborFactor()`, `laborOf()`.
 
 The one open question from the business side (compound outside Greater Cairo = 100% or 96%) is answered by `LABOR_COMPOUND_OUTSIDE_IS_ADDITIVE = true`, meaning the two adjustments add.

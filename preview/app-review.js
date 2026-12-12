@@ -1709,7 +1709,10 @@ function renderClientAccountsTab(body) {
   const scheduledDueAmount = scheduledDue.amount || 0;
   const clientDueTotal = finishPendingCost2 + furnPendingCost2 + supRemaining + scheduledDueAmount;
   const clientPaid = p.meta?.clientPaid || 0;
-  const clientBalance = clientPaid - (completedCost + inProgressCost - clientSupplyActiveCost())
+  /* رصيد العميل عند المكتب = اللي دفعه − اللي اتصرف فعلاً على شغله، وخط الإجمالي لكل بند بدأ
+     هو اللي بيحسب المصنعية. نفس تعبير تاب حسابات المكتب ورسالة الواتساب. */
+  const activeLineTotals = finishActiveCost + furnActiveCost;
+  const clientBalance = clientPaid - (activeLineTotals - clientSupplyActiveCost())
     + clientReturnsCredit(p) - supBalanceDeduction(p, totalSupCurrent);
   const clientAvailableBalance = Math.max(clientBalance, 0);
   const clientDueAfterBalance = Math.max(clientDueTotal - clientAvailableBalance, 0);
@@ -2582,6 +2585,7 @@ window.openItemDetailsModal = function(type, id) {
   document.getElementById('itemDetailsModal')?.remove();
 
   const subs = item.subDetails ? JSON.parse(JSON.stringify(item.subDetails)) : [];
+  window._detailsSubs = subs;   // نفس النسخة اللي المودال بيعدّل فيها
   const applyToPrice = item.subDetailsApply !== false && item.subDetailsApply !== undefined ? item.subDetailsApply : false;
 
   const overlay = document.createElement('div');
@@ -2592,7 +2596,7 @@ window.openItemDetailsModal = function(type, id) {
     return subs.filter(s=>s.subType==='material').reduce((a,s)=>a+(Number(s.price)||0),0);
   }
   function getLabTotal() {
-    return subs.filter(s=>s.subType==='labor').reduce((a,s)=>a+(Number(s.price)||0),0);
+    return subs.filter(s=>s.subType==='labor').reduce((a,s)=>a+laborSubPrice(s),0);
   }
   function getGrandTotal() { return getMatTotal() + getLabTotal(); }
 
@@ -2615,8 +2619,8 @@ window.openItemDetailsModal = function(type, id) {
       <div class="details-row" data-idx="${i}">
         <input type="text" placeholder="اسم المصنعية" value="${s.name||''}"
           oninput="window._detailsUpdateSub(${i},'name',this.value)">
-        <input type="number" placeholder="السعر" value="${s.price||''}"
-          oninput="window._detailsUpdateSub(${i},'price',this.value)">
+        <input type="number" placeholder="السعر" value="${(Math.round(laborSubPrice(s)*100)/100)||''}"
+          oninput="window._detailsUpdateLaborSub(${i},this.value)">
         <button class="details-row-del" onclick="window._detailsDelSub(${i})">✕</button>
       </div>`).join('');
 
@@ -7884,7 +7888,7 @@ function openReport(type) {
 
     // المطلوب من العميل لإتمام المشروع
     const clientDueForCompletion = pendingCost + supRemainingRpt + scheduledDueAmountRpt;
-    const clientBalance = clientPaid - (completedCost + inProgressCost - clientSupplyActiveCost(p))
+    const clientBalance = clientPaid - ((finishActiveCost + furnActiveCost) - clientSupplyActiveCost(p))
       + clientReturnsCredit(p) - supBalanceDeduction(p, totalSupervision);
     const clientAvailableBalanceRpt = Math.max(clientBalance, 0);
     const clientDueAfterBalanceRpt = Math.max(clientDueForCompletion - clientAvailableBalanceRpt, 0);
@@ -9141,9 +9145,27 @@ function laborPaidOnItem(item){
   return itemPayments(item).filter(p => p && isLaborPay(p) && !isCrewMirroredPay(p))
     .reduce((a,p) => a + (Number(p.amount) || 0), 0);
 }
+/* مصنعية سطر التفاصيل (الحصر): نفس قاعدة سطور الطاقم.
+   price = مرجع القاهرة، والمعامل بيتطبق وقت القراءة، إلا لو السطر مكتوب بإيد المكتب. */
+function laborSubPrice(s){
+  if (!s) return 0;
+  if (s.laborManual === true) return (s.laborOverride === null || s.laborOverride === undefined) ? (Number(s.price) || 0) : (Number(s.laborOverride) || 0);
+  return Math.round((Number(s.price) || 0) * projectLaborFactor() * 100) / 100;
+}
+window.laborSubPrice = laborSubPrice;
+
+/* تعديل سطر مصنعية بإيد المكتب: بيثبت على رقمه ومش بيتبع المحافظة تاني. */
+window._detailsUpdateLaborSub = function(i, value){
+  const s = (window._detailsSubs || [])[i];
+  if (!s) return;
+  const n = parseFloat(value);
+  s.laborManual = true;
+  s.laborOverride = isNaN(n) ? null : n;
+};
+
 function laborSubsTotal(item){
   return (Array.isArray(item && item.subDetails) ? item.subDetails : [])
-    .filter(s => s && s.subType === 'labor').reduce((a,s) => a + (Number(s.price) || 0), 0);
+    .filter(s => s && s.subType === 'labor').reduce((a,s) => a + laborSubPrice(s), 0);
 }
 function itemNameOf(x){ return String((x && (x.name || x.item)) || '').trim(); }
 function crewIndexForItem(type, item, index){
