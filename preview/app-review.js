@@ -7342,6 +7342,125 @@ window.saveLocation = saveLocation;
 window.useSuggestedLaborFactor = useSuggestedLaborFactor;
 window.setLaborFactor = setLaborFactor;
 
+/* ══════════════════════════════════════════════════════════════════════
+   أسعار السوق — لوحة مرجعية. مفيش أي حساب ولا سعر بيتغيّر لوحده.
+   كل سطر: سعره الحالي · سعر السوق بتاريخه ومصدره · الفرق · وزرار واحد.
+   النطاق بيتعرض نطاق، ومفيش زرار «خد الرقم» على النطاق.
+   الأسعار بتتقرأ من مجموعة market_prices، ولو فاضية بيستخدم الأرقام اللي تحت.
+   ══════════════════════════════════════════════════════════════════════ */
+const MARKET_SEED = [
+  {key:'priceCementTon', label:'طن الأسمنت', unit:'ج/طن', kind:'range', min:3720, max:4030,
+   asOf:'2026-12-12', sourceName:'بحث سوق القاهرة', sourceUrl:'', note:'السعر بيتحرك كل شوية — راجع قبل ما تعتمده'},
+  {key:'priceSandM3', label:'م³ الرمل (توريد)', unit:'ج/م³', kind:'range', min:250, max:255,
+   asOf:'2026-12-12', sourceName:'بحث سوق القاهرة', sourceUrl:'', note:'المحجر 125 ج/م³، والتوريد للموقع 250–255'},
+  {key:'pricePorcelainEg60x120', label:'بورسلين مصري 60×120', unit:'ج/م²', kind:'range', min:403, max:616,
+   asOf:'2026-12-12', sourceName:'بحث سوق القاهرة', sourceUrl:'', note:'الفروق بين الماركات والمقاسات'},
+  {key:'', label:'الزلط', unit:'ج/م³', kind:'quote', value:275,
+   asOf:'2026-12-12', sourceName:'بحث سوق القاهرة', sourceUrl:'', note:'مفيش بند مخصص ليه في دفتر الأسعار'},
+  {key:'', label:'السن / الزلط الصغير', unit:'ج/م³', kind:'quote', value:250,
+   asOf:'2026-12-12', sourceName:'بحث سوق القاهرة', sourceUrl:'', note:'مفيش بند مخصص ليه في دفتر الأسعار'}
+];
+
+function marketRangeText(m){
+  if (m.kind === 'range' && m.min != null && m.max != null) return fmt(m.min) + ' – ' + fmt(m.max);
+  if (m.value != null) return fmt(m.value);
+  return '—';
+}
+function marketKindLabel(m){
+  if (m.kind === 'range') return 'نطاق';
+  if (m.kind === 'promo') return 'سعر معلن على موقع';
+  if (m.kind === 'supplier') return 'عرض سعر مورد';
+  return 'سعر واحد';
+}
+
+async function loadMarketRows(){
+  let stored = {};
+  try{
+    if (typeof fb !== 'undefined' && fb.getDocs && hasratSettingsRef()) {
+      const snap = await fb.getDocs(fb.collection(fb.db, 'market_prices'));
+      snap.forEach(d => { stored[d.id] = d.data() || {}; });
+    }
+  }catch(e){ /* لو القراءة فشلت بنعرض الأرقام المحفوظة جوه الملف */ }
+  return MARKET_SEED.map(m => Object.assign({}, m, stored[m.key] || {}));
+}
+async function loadPriceBookValues(){
+  try{
+    const snap = await fb.getDoc(hasratSettingsRef());
+    return snap && snap.exists() ? (snap.data() || {}) : {};
+  }catch(e){ return {}; }
+}
+
+/* أي قراءة من الشبكة بتتحط في ميزانية وقت، ولو اتأخرت بنعرض المحفوظ جوه الملف بدلها. */
+function _marketWithTimeout(promise, ms, fallback){
+  return Promise.race([promise, new Promise(res => setTimeout(() => res(fallback), ms))]);
+}
+
+window.openMarketPricesModal = async function(){
+  document.getElementById('marketModal')?.remove();
+  const overlay = document.createElement('div');
+  overlay.id = 'marketModal';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(14,12,9,0.72);display:flex;align-items:flex-start;justify-content:center;padding:18px;overflow:auto;';
+  document.body.appendChild(overlay);
+  renderMarketModal(overlay, MARKET_SEED, {});
+  const [rows, book] = await Promise.all([
+    _marketWithTimeout(loadMarketRows(), 2500, MARKET_SEED),
+    _marketWithTimeout(loadPriceBookValues(), 2500, {})
+  ]);
+  if (!document.getElementById('marketModal')) return;
+  renderMarketModal(overlay, rows, book);
+};
+
+function renderMarketModal(overlay, rows, book){
+  const trs = rows.map((m, i) => {
+    const his = m.key ? Number(book[m.key]) : NaN;
+    const hisTxt = m.key ? (Number.isFinite(his) ? fmt(his) : '—') : '—';
+    let diff = '—';
+    if (m.key && Number.isFinite(his)) {
+      if (m.kind === 'range' && m.min != null && m.max != null) {
+        if (his < m.min) diff = 'أقل من السوق بـ ' + fmt(m.min - his);
+        else if (his > m.max) diff = 'أعلى من السوق بـ ' + fmt(his - m.max);
+        else diff = 'جوه النطاق';
+      } else if (m.value != null) {
+        const d = m.value - his;
+        diff = d === 0 ? 'زي السوق' : (d > 0 ? 'السوق أعلى بـ ' + fmt(d) : 'سعره أعلى بـ ' + fmt(-d));
+      }
+    }
+    const canTake = !!m.key && m.kind !== 'range' && m.value != null;
+    return `<div style="border:1px solid var(--cream3);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff;">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;">
+        <div style="font-weight:800;font-size:13px;">${m.label}</div>
+        <div style="font-size:10px;color:#b45309;font-weight:800;">${marketKindLabel(m)}</div>
+      </div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:6px;">${m.unit || ''}${m.key ? ' · ' + m.key : ''}</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px;">
+        <div>سعرك: <b>${hisTxt}</b></div>
+        <div>السوق: <b style="color:#b45309;">${marketRangeText(m)}</b></div>
+      </div>
+      <div style="font-size:11px;color:var(--text2);margin-top:4px;">${diff}</div>
+      <div style="font-size:10px;color:var(--text3);margin-top:6px;line-height:1.6;">${m.asOf || ''} · ${m.sourceName || ''}${m.sourceUrl ? ' · <a href="' + m.sourceUrl + '" target="_blank" style="color:#2563eb;">المصدر</a>' : ''}${m.note ? '<br>' + m.note : ''}</div>
+      <div style="margin-top:8px;">${canTake ? `<button class="btn-sm btn-sm-gold" onclick="window.takeMarketPrice('${m.key}',${m.value})">خد ${fmt(m.value)}</button>` : '<span style="font-size:10px;color:var(--text3);">نطاق — مفيش رقم واحد يتاخد، القرار ليك</span>'}</div>
+    </div>`;
+  }).join('');
+
+  overlay.innerHTML = `<div style="background:var(--cream);border-radius:16px;max-width:680px;width:100%;padding:16px;font-family:Cairo,sans-serif;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <div style="font-weight:900;font-size:15px;color:var(--gold);">🔎 أسعار السوق</div>
+      <button onclick="document.getElementById('marketModal').remove()" style="background:none;border:none;font-size:18px;cursor:pointer;">✕</button>
+    </div>
+    <div style="font-size:11px;color:var(--text3);line-height:1.7;margin-bottom:10px;">مرجع للمقارنة بس. مفيش سعر بيتغيّر غير لما تدوس «خد». النطاقات بتتعرض نطاق من غير زرار، عشان مفيش رقم واحد يتاخد لوحده.</div>
+    <div>${trs}</div>
+  </div>`;
+}
+
+window.takeMarketPrice = async function(key, value){
+  if (!key) return;
+  try{
+    await fb.setDoc(hasratSettingsRef(), {[key]: Number(value)}, { merge: true });
+    toast('✓ اتحدّث ' + key + ' لـ ' + fmt(value), 'success');
+  }catch(e){ toast('❌ مش قادر أكتب في دفتر الأسعار', 'error'); return; }
+  window.openMarketPricesModal();
+};
+
 function renderInfoTab(body) {
   const m = currentProjectData.meta || {};
   const loc = Object.assign({governorate:'', city:'', compound:false}, m.location || {});
@@ -7416,6 +7535,7 @@ function renderInfoTab(body) {
         </div>
       </div>
       <button class="btn-sm btn-sm-outline" onclick="useSuggestedLaborFactor()">استخدم المقترح</button>
+      <button class="btn-sm btn-sm-outline" onclick="openMarketPricesModal()" style="margin-inline-start:6px;">🔎 أسعار السوق</button>
       <div style="font-size:11px;color:var(--text3);line-height:1.7;padding:8px 4px 2px;">
         مرجع المصنعية هو ${LABOR_REFERENCE_GOV}. المشروع خارج القاهرة الكبرى (${GREATER_CAIRO.join(' / ')}) بيتحسب ${Math.round(LABOR_OUTSIDE_GREATER_CAIRO*100)}٪ من مرجع القاهرة، والكمباوند بيزوّد ${Math.round(LABOR_COMPOUND_ADD*100)}٪ من المرجع. الرقم مقترح وبيتسجل مع المشروع — مش بيغيّر أي سعر لوحده، وأي رقم تكتبه بإيدك بيفضل زي ما هو.
       </div>
