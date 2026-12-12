@@ -1409,7 +1409,7 @@ function renderAccountsTab(body) {
   let finishTotal=0, finishPaid=0, finishCompleted=0, finishPartial=0, finishPending=0;
   let finishCompletedCost=0, finishPartialCost=0, finishPendingCost=0, finishSupplyExec=0;
   finish.forEach((x,i) => {
-    const cost=getItemTotalCost('finish', x, i), lt=getItemLineTotal('finish', x, i), sv=getClientSupplyValue(x); const paid=x.paid||0;
+    const cost=getItemTotalCost('finish', x, i), lt=getItemLineTotal('finish', x, i), sv=getClientSupplyValue(x); const paid=Number(x.paid)||0;
     finishTotal+=lt; finishPaid+=paid;
     if(paid>=cost && cost>0){ finishCompleted++; finishCompletedCost+=lt; finishSupplyExec+= x.clientSupply ? cost : sv; }
     else if(paid>0){ finishPartial++; finishPartialCost+=lt; finishSupplyExec+= x.clientSupply ? cost : sv; }
@@ -1421,7 +1421,7 @@ function renderAccountsTab(body) {
   let furnTotal=0, furnPaid=0, furnCompleted=0, furnPartial=0, furnPending=0;
   let furnCompletedCost=0, furnPartialCost=0, furnPendingCost=0, furnSupplyExec=0;
   furn.forEach((x,i) => {
-    const cost=getItemTotalCost('furn', x, i), lt=getItemLineTotal('furn', x, i), sv=getClientSupplyValue(x); const paid=x.paid||0;
+    const cost=getItemTotalCost('furn', x, i), lt=getItemLineTotal('furn', x, i), sv=getClientSupplyValue(x); const paid=Number(x.paid)||0;
     furnTotal+=lt; furnPaid+=paid;
     if(paid>=cost && cost>0){ furnCompleted++; furnCompletedCost+=lt; furnSupplyExec+= x.clientSupply ? cost : sv; }
     else if(paid>0){ furnPartial++; furnPartialCost+=lt; furnSupplyExec+= x.clientSupply ? cost : sv; }
@@ -1459,8 +1459,8 @@ function renderAccountsTab(body) {
   const totalSupTotal    = finishSupTotal + furnSupTotal;
 
   // المطلوب من المقاولين/موردين للبنود المنفذة جزئياً
-  const finishPartialDue = finish.reduce((s,x,i)=>{ const cost=getItemTotalCost('finish',x,i), paid=x.paid||0; return paid>0 && paid<cost ? s+cost-paid : s; },0);
-  const furnPartialDue   = furn.reduce((s,x,i)=>{ const cost=getItemTotalCost('furn',x,i), paid=x.paid||0; return paid>0 && paid<cost ? s+cost-paid : s; },0);
+  const finishPartialDue = finish.reduce((s,x,i)=>{ const cost=getItemTotalCost('finish',x,i), paid=Number(x.paid)||0; return paid>0 && paid<cost ? s+cost-paid : s; },0);
+  const furnPartialDue   = furn.reduce((s,x,i)=>{ const cost=getItemTotalCost('furn',x,i), paid=Number(x.paid)||0; return paid>0 && paid<cost ? s+cost-paid : s; },0);
 
   // المطلوب من العميل للبنود المعلقة
   const finishPendingDue = finishPendingCost;
@@ -1481,17 +1481,17 @@ function renderAccountsTab(body) {
   const clientDueAfterBalance = Math.max(clientDueTotal - clientAvailableBalance, 0);
 
   // بنود الفرش والتشطيبات المعلقة (تفصيل)
-  const finishPendingItems = finish.filter(x=>(x.paid||0)===0 && (x.cost||0)>0);
-  const furnPendingItems   = furn.filter(x=>(x.paid||0)===0 && (x.cost||0)>0);
+  const finishPendingItems = finish.filter(x=>(Number(x.paid)||0)===0 && (Number(x.cost)||0)>0);
+  const furnPendingItems   = furn.filter(x=>(Number(x.paid)||0)===0 && (Number(x.cost)||0)>0);
   const finishItemRowsAcc = finishPendingItems.map(x=>`
     <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0 4px 8px;border-bottom:1px dashed var(--cream3);">
       <span style="color:var(--text2);">↳ ${x.name||'—'}</span>
-      <span style="font-weight:700;color:#dc2626;">${fmt(x.cost||0)}</span>
+      <span style="font-weight:700;color:#dc2626;">${fmt(Number(x.cost)||0)}</span>
     </div>`).join('');
   const furnItemRowsAcc = furnPendingItems.map(x=>`
     <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0 4px 8px;border-bottom:1px dashed var(--cream3);">
       <span style="color:var(--text2);">↳ ${x.name||'—'}</span>
-      <span style="font-weight:700;color:#dc2626;">${fmt(x.cost||0)}</span>
+      <span style="font-weight:700;color:#dc2626;">${fmt(Number(x.cost)||0)}</span>
     </div>`).join('');
 
   const sCard = (val, lbl, color='') => `<div class="s-card"><div class="s-val" style="color:${color||'var(--gold)'};">${val}</div><div class="s-lbl">${lbl}</div></div>`;
@@ -1684,16 +1684,17 @@ function renderClientAccountsTab(body) {
   });
 
   let finishActiveCost = 0, furnActiveCost = 0, finishPendingCost2 = 0, furnPendingCost2 = 0;
-  finish.forEach(x => {
-    const cost=x.cost||0, paid=x.paid||0;
-    if(paid>=cost&&cost>0) finishActiveCost+=cost;
-    else if(paid>0) finishActiveCost+=cost;
+  // نفس قاعدة كارت المكتب: البند المنفذ بيدخل بخط إجماليه (خامات + مصنعية المقاول + توريد العميل)
+  finish.forEach((x,i) => {
+    const cost=getItemTotalCost('finish', x, i), lt=getItemLineTotal('finish', x, i), paid=Number(x.paid)||0;
+    if(paid>=cost&&cost>0) finishActiveCost+=lt;
+    else if(paid>0) finishActiveCost+=lt;
     else finishPendingCost2+=cost;
   });
-  furn.forEach(x => {
-    const cost=x.cost||0, paid=x.paid||0;
-    if(paid>=cost&&cost>0) furnActiveCost+=cost;
-    else if(paid>0) furnActiveCost+=cost;
+  furn.forEach((x,i) => {
+    const cost=getItemTotalCost('furn', x, i), lt=getItemLineTotal('furn', x, i), paid=Number(x.paid)||0;
+    if(paid>=cost&&cost>0) furnActiveCost+=lt;
+    else if(paid>0) furnActiveCost+=lt;
     else furnPendingCost2+=cost;
   });
 
@@ -1809,7 +1810,7 @@ window.sendWhatsappReport = function() {
   const furn   = p.furn   || [];
   let finishTotal=0, finishCompletedCost=0, finishPartialCost=0, finishPendingCost=0;
   finish.forEach((x,i) => {
-    const cost=getItemTotalCost('finish', x, i), lt=getItemLineTotal('finish', x, i); const paid=x.paid||0;
+    const cost=getItemTotalCost('finish', x, i), lt=getItemLineTotal('finish', x, i); const paid=Number(x.paid)||0;
     finishTotal+=lt;
     if(paid>=cost && cost>0) finishCompletedCost+=lt;
     else if(paid>0) finishPartialCost+=lt;
@@ -1817,7 +1818,7 @@ window.sendWhatsappReport = function() {
   });
   let furnTotal=0, furnCompletedCost=0, furnPartialCost=0, furnPendingCost=0;
   furn.forEach((x,i) => {
-    const cost=getItemTotalCost('furn', x, i), lt=getItemLineTotal('furn', x, i); const paid=x.paid||0;
+    const cost=getItemTotalCost('furn', x, i), lt=getItemLineTotal('furn', x, i); const paid=Number(x.paid)||0;
     furnTotal+=lt;
     if(paid>=cost && cost>0) furnCompletedCost+=lt;
     else if(paid>0) furnPartialCost+=lt;
@@ -2012,12 +2013,12 @@ function renderOverviewTab(body) {
       const finishItemRows = finishPendingItems.map(x=>`
         <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0 4px 8px;border-bottom:1px dashed var(--cream3);">
           <span style="color:var(--text2);">↳ ${x.name||'—'}</span>
-          <span style="font-weight:700;color:#dc2626;">${fmt(x.cost||0)}</span>
+          <span style="font-weight:700;color:#dc2626;">${fmt(Number(x.cost)||0)}</span>
         </div>`).join('');
       const furnItemRows = furnPendingItems.map(x=>`
         <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0 4px 8px;border-bottom:1px dashed var(--cream3);">
           <span style="color:var(--text2);">↳ ${x.name||'—'}</span>
-          <span style="font-weight:700;color:#dc2626;">${fmt(x.cost||0)}</span>
+          <span style="font-weight:700;color:#dc2626;">${fmt(Number(x.cost)||0)}</span>
         </div>`).join('');
       return `
       <div class="d-card" style="border-color:rgba(220,38,38,0.35);background:rgba(220,38,38,0.03);">
@@ -2079,7 +2080,7 @@ function summaryTable(data, isAdmin, type) {
   const headers = isAdmin ? '<th>البند</th><th>التكلفة</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th>' : '<th>البند</th><th>السعر</th><th>الحالة</th>';
   // للعميل: نعرض البنود المكتملة وقيد التنفيذ فقط
   const clientData = isAdmin ? data : data.filter((x,i) => {
-    const cost = getItemTotalCost(type, x, data.indexOf(x)); const paid = x.paid||0;
+    const cost = getItemTotalCost(type, x, data.indexOf(x)); const paid = Number(x.paid)||0;
     return (paid >= cost && cost > 0) || (paid > 0 && paid < cost);
   });
   let totalClientCost = 0;
@@ -2291,7 +2292,7 @@ function renderItemsTab(body, type) {
 
       // ── بناء محتوى الخامات ──
       const costInner = isManual
-        ? `<input type="number" value="${x.cost||0}"
+        ? `<input type="number" value="${Number(x.cost)||0}"
              oninput="updItem('${type}','${x.id}','cost',this.value)"
              onchange="renderItemsTab(document.getElementById('dashBody'),'${type}')"
              style="width:100%;">
@@ -2299,7 +2300,7 @@ function renderItemsTab(body, type) {
 ${bd.supply ? `<div style="font-size:10px;color:#b45309;font-weight:700;margin-top:3px;">🤝 توريد عميل ${fmt(bd.supply)}</div>` : ''}
            <div style="font-size:11px;color:var(--gold);font-weight:900;border-top:1px dashed var(--cream3);padding-top:2px;margin-top:2px;">=${fmt(bd.lineTotal)}</div>`
         : `<div style="font-size:10px;color:var(--text3);font-weight:700;margin-bottom:2px;">خامات</div>
-           <input type="number" value="${x.cost||0}"
+           <input type="number" value="${Number(x.cost)||0}"
              oninput="updItem('${type}','${x.id}','cost',this.value)"
              onchange="renderItemsTab(document.getElementById('dashBody'),'${type}')"
              style="width:100%;">
@@ -2499,7 +2500,7 @@ ${bd.supply ? `<div style="font-size:10px;color:#b45309;font-weight:700;margin-t
     data.forEach((x,i) => { totalItemsCost += getItemLineTotal(type, x, i); });
     const rows = data.map((x,i) => {
       const totalCost = getItemTotalCost(type, x, i);
-      const rem = totalCost-(x.paid||0);
+      const rem = totalCost-(Number(x.paid)||0);
       const badge = rem<=0 ? '<span class="badge badge-done">مكتمل</span>' : x.paid>0 ? '<span class="badge badge-partial">جزئي</span>' : '<span class="badge badge-pending">معلق</span>';
       return `<tr>
         <td>${x.name||'—'}</td>
@@ -2519,7 +2520,7 @@ ${bd.supply ? `<div style="font-size:10px;color:#b45309;font-weight:700;margin-t
   } else {
     // للعميل: فقط البنود المكتملة وقيد التنفيذ
     const clientData = data.filter(x => {
-      const cost = x.cost||0; const paid = x.paid||0;
+      const cost = Number(x.cost)||0; const paid = Number(x.paid)||0;
       return (paid >= cost && cost > 0) || (paid > 0 && paid < cost);
     });
     let clientTotalCost = 0;
@@ -2530,7 +2531,7 @@ ${bd.supply ? `<div style="font-size:10px;color:#b45309;font-weight:700;margin-t
     const rows = clientData.map(x => {
       const dataIdx = data.indexOf(x);
       const ownCost = getItemTotalCost(type, x, dataIdx), rowSv = getClientSupplyValue(x), totalCost = ownCost + rowSv;
-      const rem = ownCost-(x.paid||0);
+      const rem = ownCost-(Number(x.paid)||0);
       const badge = rem<=0 ? '<span class="badge badge-done">مكتمل</span>' : x.paid>0 ? '<span class="badge badge-partial">جزئي</span>' : '<span class="badge badge-pending">معلق</span>';
       return `<tr><td>${x.name}</td><td style="color:var(--gold);font-weight:700;">${fmt(totalCost)}${rowSv?`<div style="font-size:10px;font-weight:700;color:var(--text3);">منها توريد عميل ${fmt(rowSv)}</div>`:''}</td><td>${badge}</td></tr>`;
     }).join('');
@@ -7257,8 +7258,8 @@ function renderInfoTab(body) {
   const p = currentProjectData;
   const fsr = parseFloat(m.finishSupRate??0.20), fnsr = parseFloat(m.furnSupRate??0.10);
   let fAct=0, nAct=0;
-  (p.finish||[]).forEach(x=>{const c=x.cost||0,pd=x.paid||0;if(pd>=c&&c>0)fAct+=c;else if(pd>0)fAct+=c;});
-  (p.furn||[]).forEach(x=>{const c=x.cost||0,pd=x.paid||0;if(pd>=c&&c>0)nAct+=c;else if(pd>0)nAct+=c;});
+  (p.finish||[]).forEach(x=>{const c=Number(x.cost)||0,pd=Number(x.paid)||0;if(pd>=c&&c>0)fAct+=c;else if(pd>0)fAct+=c;});
+  (p.furn||[]).forEach(x=>{const c=Number(x.cost)||0,pd=Number(x.paid)||0;if(pd>=c&&c>0)nAct+=c;else if(pd>0)nAct+=c;});
   const totalSupNow = fAct*fsr + nAct*fnsr;
   const supFromPay = supFromPayments(p);
   const supColl = supCollectedOf(p, totalSupNow);
@@ -7666,13 +7667,13 @@ function sendWhatsappReport() {
   }
   const cleanPhone = rawPhone.replace(/[^\d+]/g,'').replace(/^00/,'+');
   let finishTotal=0, furnTotal=0, finishPaid=0, furnPaid=0, finishPending=0, furnPending=0;
-  (p.finish||[]).forEach(x=>{ const c=x.cost||0, pd=x.paid||0; finishTotal+=c; finishPaid+=pd; if(pd<=0) finishPending+=c; });
-  (p.furn||[]).forEach(x=>{ const c=x.cost||0, pd=x.paid||0; furnTotal+=c; furnPaid+=pd; if(pd<=0) furnPending+=c; });
+  (p.finish||[]).forEach(x=>{ const c=Number(x.cost)||0, pd=Number(x.paid)||0; finishTotal+=c; finishPaid+=pd; if(pd<=0) finishPending+=c; });
+  (p.furn||[]).forEach(x=>{ const c=Number(x.cost)||0, pd=Number(x.paid)||0; furnTotal+=c; furnPaid+=pd; if(pd<=0) furnPending+=c; });
   const clientPaid = p.meta?.clientPaid || 0;
   const projFinishRate = parseFloat(p.meta?.finishSupRate ?? 0.20);
   const projFurnRate   = parseFloat(p.meta?.furnSupRate   ?? 0.10);
-  const finishActive = (p.finish||[]).filter(x=>(x.paid||0)>0).reduce((s,x)=>s+(x.cost||0),0);
-  const furnActive = (p.furn||[]).filter(x=>(x.paid||0)>0).reduce((s,x)=>s+(x.cost||0),0);
+  const finishActive = (p.finish||[]).filter(x=>(Number(x.paid)||0)>0).reduce((s,x)=>s+(Number(x.cost)||0),0);
+  const furnActive = (p.furn||[]).filter(x=>(Number(x.paid)||0)>0).reduce((s,x)=>s+(Number(x.cost)||0),0);
   const totalSup = finishActive*projFinishRate + furnActive*projFurnRate;
   const supRem = supRemainingOf(p, totalSup);
   const due = Math.max(finishPending + furnPending + supRem - clientPaid, 0);
@@ -7710,14 +7711,14 @@ function openReport(type) {
   let finishCompletedCost=0, finishPartialCost=0, finishPendingCost=0;
   let furnCompletedCost=0, furnPartialCost=0, furnPendingCost=0;
   (p.finish||[]).forEach((x,i)=>{
-    const cost=getItemTotalCost('finish', x, i), lt=getItemLineTotal('finish', x, i), paid=x.paid||0;
+    const cost=getItemTotalCost('finish', x, i), lt=getItemLineTotal('finish', x, i), paid=Number(x.paid)||0;
     finishTotal+=lt; finishPaid+=paid;
     if(paid>=cost&&cost>0) finishCompletedCost+=lt;
     else if(paid>0) finishPartialCost+=lt;
     else finishPendingCost+=cost;
   });
   (p.furn||[]).forEach((x,i)=>{
-    const cost=getItemTotalCost('furn', x, i), lt=getItemLineTotal('furn', x, i), paid=x.paid||0;
+    const cost=getItemTotalCost('furn', x, i), lt=getItemLineTotal('furn', x, i), paid=Number(x.paid)||0;
     furnTotal+=lt; furnPaid+=paid;
     if(paid>=cost&&cost>0) furnCompletedCost+=lt;
     else if(paid>0) furnPartialCost+=lt;
@@ -7752,13 +7753,13 @@ function openReport(type) {
   if(!isOffice) {
     const buildClientRows = (arr, itemType) => {
       const filtered = isEngineerReport
-        ? arr.filter(x=>(x.paid||0)>0)
-        : arr.filter(x=>{ const c=x.cost||0,pd=x.paid||0; return (pd>=c&&c>0)||(pd>0&&pd<c); });
+        ? arr.filter(x=>(Number(x.paid)||0)>0)
+        : arr.filter(x=>{ const c=Number(x.cost)||0,pd=Number(x.paid)||0; return (pd>=c&&c>0)||(pd>0&&pd<c); });
       if(!filtered.length) return '<tr><td colspan="3" style="text-align:center;color:var(--text3);padding:12px;">لا توجد بنود</td></tr>';
       return filtered.map(x=>{
         const dataIdx = arr.indexOf(x);
         const rowOwn = getItemTotalCost(itemType, x, dataIdx), rowSv = getClientSupplyValue(x), rowCost = rowOwn + rowSv;
-        const rem=rowOwn-(x.paid||0);
+        const rem=rowOwn-(Number(x.paid)||0);
         const status=rem<=0?'✅ مكتمل':x.paid>0?'🔄 جزئي':'⏳ معلق';
         return `<tr><td>${x.name||'—'}</td><td style="color:var(--gold);font-weight:700;">${fmt(rowCost)}${rowSv?`<div style="font-size:10px;color:#6b7280;">منها توريد عميل ${fmt(rowSv)}</div>`:''}</td><td style="color:${rem<=0?'#059669':x.paid>0?'#d97706':'#dc2626'};font-weight:700;">${status}</td></tr>`;
       }).join('');
@@ -7837,9 +7838,9 @@ function openReport(type) {
     if(!arr.length) return '<tr><td colspan="4" style="text-align:center;color:var(--text3);padding:12px;">لا توجد بنود</td></tr>';
     return arr.map((x,i)=>{
       const rowOwn = getItemTotalCost(itemType, x, i), rowSv = getClientSupplyValue(x), rowCost = rowOwn + rowSv;
-      const rem=rowOwn-(x.paid||0);
+      const rem=rowOwn-(Number(x.paid)||0);
       const status=rem<=0?'✅ مكتمل':x.paid>0?'🔄 جزئي':'⏳ معلق';
-      return `<tr><td>${x.name||'—'}</td><td>${fmt(rowCost)}${rowSv?`<div style="font-size:10px;color:#6b7280;">منها توريد عميل ${fmt(rowSv)}</div>`:''}</td><td style="color:#059669;">${fmt(x.paid||0)}</td><td style="color:${rem>0?'#dc2626':'#059669'};font-weight:700;">${fmt(rem)} — ${status}</td></tr>`;
+      return `<tr><td>${x.name||'—'}</td><td>${fmt(rowCost)}${rowSv?`<div style="font-size:10px;color:#6b7280;">منها توريد عميل ${fmt(rowSv)}</div>`:''}</td><td style="color:#059669;">${fmt(Number(x.paid)||0)}</td><td style="color:${rem>0?'#dc2626':'#059669'};font-weight:700;">${fmt(rem)} — ${status}</td></tr>`;
     }).join('');
   };
 
@@ -7944,21 +7945,21 @@ function openWeeklyReport() {
   let finishComp=[], finishPart=[], finishPend=[];
   let furnComp=[], furnPart=[], furnPend=[];
   (p.finish||[]).forEach((x,i)=>{
-    const c=getItemTotalCost('finish', x, i),pd=x.paid||0;
+    const c=getItemTotalCost('finish', x, i),pd=Number(x.paid)||0;
     if(pd>=c&&c>0) finishComp.push(x);
     else if(pd>0) finishPart.push(x);
     else finishPend.push(x);
   });
   (p.furn||[]).forEach((x,i)=>{
-    const c=getItemTotalCost('furn', x, i),pd=x.paid||0;
+    const c=getItemTotalCost('furn', x, i),pd=Number(x.paid)||0;
     if(pd>=c&&c>0) furnComp.push(x);
     else if(pd>0) furnPart.push(x);
     else furnPend.push(x);
   });
 
   let finishTotal=0,furnTotal=0,finishPaid2=0,furnPaid2=0;
-  (p.finish||[]).forEach((x,i)=>{finishTotal+=getItemLineTotal('finish',x,i);finishPaid2+=x.paid||0;});
-  (p.furn||[]).forEach((x,i)=>{furnTotal+=getItemLineTotal('furn',x,i);furnPaid2+=x.paid||0;});
+  (p.finish||[]).forEach((x,i)=>{finishTotal+=getItemLineTotal('finish',x,i);finishPaid2+=Number(x.paid)||0;});
+  (p.furn||[]).forEach((x,i)=>{furnTotal+=getItemLineTotal('furn',x,i);furnPaid2+=Number(x.paid)||0;});
   const totalCost=finishTotal+furnTotal, totalPaid=finishPaid2+furnPaid2;
 
   const projFinishRate=parseFloat(p.meta?.finishSupRate??0.20);
@@ -9283,7 +9284,7 @@ function renderCrewTab(body) {
           <div style="background:rgba(201,168,76,0.08);border-radius:8px;padding:10px;text-align:center;border:1px solid rgba(201,168,76,0.2);">
             <div style="font-size:11px;color:var(--text3);margin-bottom:2px;">🔨 مصنعية البند</div>
             ${c.linkedItemName ? `<div style="font-size:9px;color:var(--gold);margin-bottom:4px;font-weight:700;">${c.linkedItemName}</div>` : ''}
-            <div style="font-size:14px;font-weight:900;color:var(--gold);">${fmt(c.labor||0)}</div>
+            <div style="font-size:14px;font-weight:900;color:var(--gold);">${fmt(Number(c.labor)||0)}</div>
           </div>
           <div style="background:rgba(5,150,105,0.08);border-radius:8px;padding:10px;text-align:center;border:1px solid rgba(5,150,105,0.2);">
             <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">إجمالي المدفوع</div>
