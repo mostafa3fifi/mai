@@ -2921,8 +2921,8 @@ window.autofillItemsFromHasrat = async function() {
       });
       addedCrew++;
     } else {
-      // حدّث المصنعية وتأكد من الربط
-      existingCrew.labor          = def.labor;
+      // حدّث المصنعية وتأكد من الربط — من غير ما نلمس سطر كتبه المكتب بإيده
+      if (existingCrew.laborManual !== true) existingCrew.labor = def.labor;
       existingCrew.linkedItemId   = finishItem?.id || existingCrew.linkedItemId;
       existingCrew.linkedItemName = def.name;
       existingCrew.workType       = 'finish';
@@ -3020,7 +3020,7 @@ window.applyHasratToProject = async function(
       });
       statsCrew.added++;
     } else {
-      crewMember.labor          = Math.round(def.lab);
+      if (crewMember.laborManual !== true) crewMember.labor = Math.round(def.lab);
       crewMember.linkedItemId   = finishItem.id;
       crewMember.linkedItemName = def.name;
       crewMember.workType       = 'finish';
@@ -7283,6 +7283,28 @@ function suggestedLaborFactor(governorate, compound){
   return LABOR_COMPOUND_OUTSIDE_IS_ADDITIVE ? base + LABOR_COMPOUND_ADD : base * (1 + LABOR_COMPOUND_ADD);
 }
 
+/* معامل مصنعية المشروع: من محافظة المشروع والكمباوند، إلا لو المكتب كتب رقم بنفسه. */
+function projectLaborFactor(){
+  const m = (currentProjectData && currentProjectData.meta) || {};
+  const f = m.laborFactor;
+  if (f === null || f === undefined || f === '' || isNaN(Number(f))) {
+    const loc = m.location || {};
+    return suggestedLaborFactor(loc.governorate, loc.compound);
+  }
+  return Number(f);
+}
+
+/* مصنعية السطر اللي بتتحسب فعلاً = مرجع القاهرة × معامل المشروع،
+   إلا لو السطر ده مكتوب بإيد المكتب (laborManual) فبيفضل رقمه زي ما هو. */
+function laborOf(c){
+  if (!c) return 0;
+  const base = Number(c.labor) || 0;
+  if (c.laborManual === true) return (c.laborOverride === null || c.laborOverride === undefined) ? base : Number(c.laborOverride) || 0;
+  return Math.round(base * projectLaborFactor() * 100) / 100;
+}
+window.laborOf = laborOf;
+window.projectLaborFactor = projectLaborFactor;
+
 function saveLocation(field, value){
   if (!currentProjectData.meta) currentProjectData.meta = {};
   const loc = Object.assign({governorate:'', city:'', compound:false}, currentProjectData.meta.location || {});
@@ -9086,7 +9108,7 @@ function getLinkedCrewLabor(type, item, index) {
     const matches = String(c.linkedItemId ?? '') === String(index)
       || (item?.id && String(c.linkedItemId ?? '') === String(item.id))
       || (c.linkedItemName && item?.name && c.linkedItemName === item.name);
-    return sameType && matches ? sum + (Number(c.labor)||0) : sum;
+    return sameType && matches ? sum + laborOf(c) : sum;
   }, 0);
 }
 
@@ -9143,7 +9165,7 @@ function itemContract(type, item, index){
   const onItem = laborPaidOnItem(item);
   if(ci >= 0){
     const c = ((currentProjectData && currentProjectData.crew) || [])[ci] || {};
-    const labor = Number(c.labor) || 0;
+    const labor = laborOf(c);
     const agreed = labor > 0 ? labor : laborSubsTotal(item);
     const own = (Array.isArray(c.payments) ? c.payments : []).reduce((a,p) => a + (Number(p && p.amount) || 0), 0);
     const paid = own + onItem;
@@ -9166,7 +9188,7 @@ function crewContract(c, raw){
   const own = (Array.isArray(c && c.payments) ? c.payments : []).reduce((a,p) => a + (Number(p && p.amount) || 0), 0);
   const li = crewLinkedItem(c, raw);
   const onItem = li ? laborPaidOnItem(li) : 0;
-  const agreed = Number(c && c.labor) || 0;
+  const agreed = laborOf(c);
   return { agreed, own, onItem, paid: own + onItem, remaining: agreed - (own + onItem) };
 }
 /* مرتجع على بند: بيتخصم من حساب المورد بس، وبيتضاف لحساب العميل (زي التطبيق).
@@ -9379,7 +9401,8 @@ function renderCrewTab(body) {
           <div style="background:rgba(201,168,76,0.08);border-radius:8px;padding:10px;text-align:center;border:1px solid rgba(201,168,76,0.2);">
             <div style="font-size:11px;color:var(--text3);margin-bottom:2px;">🔨 مصنعية البند</div>
             ${c.linkedItemName ? `<div style="font-size:9px;color:var(--gold);margin-bottom:4px;font-weight:700;">${c.linkedItemName}</div>` : ''}
-            <div style="font-size:14px;font-weight:900;color:var(--gold);">${fmt(Number(c.labor)||0)}</div>
+            <div style="font-size:14px;font-weight:900;color:var(--gold);">${fmt(laborOf(c))}</div>
+            ${(Number(c.labor)||0) && Math.abs(laborOf(c)-(Number(c.labor)||0))>0.004 ? `<div style="font-size:9px;color:var(--text3);margin-top:2px;">من ${fmt(Number(c.labor)||0)} × ${Math.round(projectLaborFactor()*100)}٪</div>` : (c.laborManual ? `<div style="font-size:9px;color:var(--text3);margin-top:2px;">✍️ رقم مكتوب بإيدك</div>` : '')}
           </div>
           <div style="background:rgba(5,150,105,0.08);border-radius:8px;padding:10px;text-align:center;border:1px solid rgba(5,150,105,0.2);">
             <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">إجمالي المدفوع</div>
@@ -9481,8 +9504,9 @@ function openAddCrewModal(editIdx = null) {
       </div>
       <div class="form-g" style="background:rgba(201,168,76,0.06);border:1px solid rgba(201,168,76,0.2);border-radius:8px;padding:12px 14px;margin-top:4px;">
         <label style="color:var(--gold);font-weight:900;">🔨 مصنعية المقاول على هذا البند (جنيه)</label>
-        <input type="number" id="crew-labor" value="${c.labor||''}" placeholder="0" style="margin-top:6px;">
+        <input type="number" id="crew-labor" value="${(Number(c.labor)||0)||c.laborManual ? (Math.round(laborOf(c)*100)/100) : ''}" placeholder="0" style="margin-top:6px;">
         <div style="font-size:11px;color:var(--text3);margin-top:6px;line-height:1.6;">
+          ${(Number(c.labor)||0) ? `مرجع القاهرة: <strong>${fmt(Number(c.labor)||0)}</strong> · معامل المشروع: <strong>${Math.round(projectLaborFactor()*100)}٪</strong>${c.laborManual?' · الرقم المكتوب بإيدك مش بيتغير مع المحافظة':''}<br>` : ''}
           هذا المبلغ يُضاف تلقائياً لإجمالي البند المرتبط في تاب التشطيبات.<br>
           البند = <strong style="color:#059669;">خامات</strong> + <strong style="color:var(--gold);">مصنعية الطاقم</strong> = الإجمالي (بدون ازدواج)
         </div>
@@ -9506,7 +9530,7 @@ async function saveNewCrew() {
   const linked = getCrewLinkedItemData();
   if(!name) { toast('أدخل اسم المقاول','error'); return; }
   if(!currentProjectData.crew) currentProjectData.crew = [];
-  currentProjectData.crew.push({contractorName:name, item, contractDate, deliveryDate, labor, ...linked, payments:[], createdAt:Date.now()});
+  currentProjectData.crew.push({contractorName:name, item, contractDate, deliveryDate, labor, laborManual:true, laborOverride:labor, ...linked, payments:[], createdAt:Date.now()});
   await saveCurrentProject();
   document.getElementById('crewModal')?.remove();
   toast('✓ تم إضافة المقاول','success');
@@ -9518,7 +9542,7 @@ async function saveEditCrew(i) {
   const item = document.getElementById('crew-item').value.trim();
   const contractDate = document.getElementById('crew-contract').value;
   const deliveryDate = document.getElementById('crew-delivery').value;
-  const labor = Number(document.getElementById('crew-labor').value)||0;
+  const laborTyped = Number(document.getElementById('crew-labor').value)||0;
   const linked = getCrewLinkedItemData();
   if(!name) { toast('أدخل اسم المقاول','error'); return; }
   const c = (currentProjectData.crew||[])[i];
@@ -9529,7 +9553,12 @@ async function saveEditCrew(i) {
     const paidTotalForCrew = (c.payments||[]).reduce((s,p)=>s+(Number(p.amount)||0),0);
     const linkChanged = String(oldWorkType) !== String(linked.workType) || String(oldLinkedItemId) !== String(linked.linkedItemId) || String(oldLinkedItemName) !== String(linked.linkedItemName || '');
     if(linkChanged && paidTotalForCrew) applyCrewPaymentToLinkedItem(c, -paidTotalForCrew);
-    c.contractorName=name; c.item=item; c.contractDate=contractDate; c.deliveryDate=deliveryDate; c.labor=labor; c.workType=linked.workType; c.linkedItemId=linked.linkedItemId; c.linkedItemName=linked.linkedItemName;
+    /* مرجع القاهرة (c.labor) بيفضل زي ما هو. لو الرقم اللي اتكتب مختلف عن المقترح،
+       السطر ده بيتثبت على رقم المكتب ومش بيتبع المحافظة تاني. */
+    const suggestedNow = Math.round((Number(c.labor)||0) * projectLaborFactor() * 100)/100;
+    if (Math.abs(laborTyped - suggestedNow) < 0.005) { c.laborManual = false; c.laborOverride = null; }
+    else { c.laborManual = true; c.laborOverride = laborTyped; }
+    c.contractorName=name; c.item=item; c.contractDate=contractDate; c.deliveryDate=deliveryDate; c.workType=linked.workType; c.linkedItemId=linked.linkedItemId; c.linkedItemName=linked.linkedItemName;
     if(linkChanged && paidTotalForCrew) applyCrewPaymentToLinkedItem(c, paidTotalForCrew);
   }
   await saveCurrentProject();
