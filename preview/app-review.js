@@ -5634,8 +5634,8 @@ window.runHasrat = function() {
   const lightingMaterialsCostW = lightingMaterialsCost * wFittings;
   const plumbingMaterialsCostW = plumbingMaterialsCost * wFittings;
   const plumbingFinishingCostW = plumbingFinishingCost * wFittings;
-  const acDrainMaterialsCostW = acDrainMaterialsCost * wFittings;
   const acDrainMaterialsCost = hasratCostRowsTotal(acDrainCostItems, sp);
+  const acDrainMaterialsCostW = acDrainMaterialsCost * wFittings;
   const electricalCostRows = hasratCostRowsHtml(electricalCostItems, sp);
   const lightingCostRows = hasratCostRowsHtml(lightingCostItems, sp);
   const plumbingCostRows = hasratCostRowsHtml(plumbingCostItems, sp);
@@ -5945,7 +5945,7 @@ window.runHasrat = function() {
     </div>
     ` : ''}
 
-    ${fanHasratHtml(spaces, projHeight)}
+    ${fanHasratHtml(rawSpaces, projHeight)}
 
     <!-- تاسعاً: التسعير -->
     ${isAdminHasrat ? `
