@@ -4764,6 +4764,9 @@ window.hasratResetSpecs = function() {
 };
 
 window.runHasrat = function() {
+  // الإعدادات المحفوظة هي الأساس: الفورم لو مفتوح بيغلب، ولو مقفول مفيش أي كتابة
+  const __savedSpecs = getHasratSpecs();
+  const __formOpen = !!document.getElementById('hs_wallH');
   // ── Collect specs from form ──
   const sp = {
     defaultWallHeightCm: _hsNum('hs_wallH',280),
@@ -4850,7 +4853,13 @@ window.runHasrat = function() {
     sp[key] = _hsNum('hs_' + key, savedDetailPrices[key] ?? HASRAT_DETAIL_PRICE_DEFAULTS[key]);
   });
   ensureHasratDetailedPrices(sp);
-  saveHasratSpecs(sp);
+  if(__formOpen){
+    // الفورم مفتوح: احفظ اللي اتعدل، ومن غير ما تضيّع أي مفتاح مش موجود في الفورم
+    saveHasratSpecs(Object.assign({}, __savedSpecs, sp));
+  } else {
+    // الفورم مقفول: احسب بالقيم المحفوظة زي ما هي، وما تكتبش إعدادات
+    Object.keys(__savedSpecs).forEach(k => { if(__savedSpecs[k] !== undefined) sp[k] = __savedSpecs[k]; });
+  }
 
   const p = currentProjectData;
   const rawSpaces = p.spaces || [];
