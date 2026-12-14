@@ -4756,29 +4756,38 @@ function _hsNum(id, def) {
 }
 
 // ── حراسة مقاسات الفتحات ──
-// الفتحات بتتخزن بالمتر. أي قيمة برّه المدى المنطقي (غالباً اتسجلت بالسنتيمتر)
-// مش بتتحسب في حصر ولا تسعير، والشاشة بتطلب تصحيحها بدل ما تستخدمها في عرض سعر.
-const OPENING_LIMITS = { wMin: 0.3, wMax: 8, hMin: 1.0, hMax: 4.5 };
+// الفتحات بتتخزن بالمتر. القياسات الجاهزة في المحرر من 0.80×2.10 لباب لحد 2.00×1.40 لشباك،
+// وأوسع فتحة سكنية معقولة أقل من ١٠ متر بمسافة كبيرة، وأصغر قيمة بالسنتيمتر (٣٠ سم) أكبر من ١٠ بكتير.
+// فالحد الصارم ١٠ متر بيفصل بين الغلط الواضح (سنتيمتر متسجّل كمتر) والمقاسات الكبيرة الحقيقية،
+// وأي حاجة بين ٦ و١٠ متر (أو أقل من ٤٠ سم عرض / ٨٠ سم ارتفاع) بتتحسب عادي وبتظهر كتنبيه بس.
+const OPENING_LIMITS = { hardMaxM: 10, warnWidthM: 6, warnHeightM: 3.5, warnMinWidthM: 0.4, warnMinHeightM: 0.8 };
 function openingSizeIssues(spaces){
-  const out = [];
+  const blocks = [], warns = [];
   (spaces || []).forEach(space => {
     (space.openings || []).forEach((op, i) => {
       const isWin = op.type === 'window';
-      const w = parseFloat(op.width), h = parseFloat(op.height);
-      const bad = [];
-      if(!(w >= OPENING_LIMITS.wMin && w <= OPENING_LIMITS.wMax)) bad.push('العرض');
-      if(!(h >= OPENING_LIMITS.hMin && h <= OPENING_LIMITS.hMax)) bad.push('الارتفاع');
-      if(!bad.length) return;
-      out.push({
+      const row = {
         space: space.name || space.type || 'فراغ',
         opening: op.label || (isWin ? 'شباك' : 'باب'),
         index: i + 1,
         width: op.width, height: op.height,
-        fields: bad.join(' و ')
-      });
+        fields: []
+      };
+      const check = (raw, field, warnHigh, warnLow) => {
+        const v = parseFloat(raw);
+        if(raw === '' || raw === null || raw === undefined || !isFinite(v)){ row.fields.push(field + ': مش رقم'); return 'block'; }
+        if(v <= 0){ row.fields.push(field + ': صفر أو أقل'); return 'block'; }
+        if(v >= OPENING_LIMITS.hardMaxM){ row.fields.push(field + ': ' + fmtN_h(v) + ' م — غالباً بالسنتيمتر'); return 'block'; }
+        if(v > warnHigh || v < warnLow){ row.fields.push(field + ': ' + fmtN_h(v) + ' م — مقاس غير معتاد'); return 'warn'; }
+        return null;
+      };
+      const wRes = check(op.width, 'العرض', OPENING_LIMITS.warnWidthM, OPENING_LIMITS.warnMinWidthM);
+      const hRes = check(op.height, 'الارتفاع', OPENING_LIMITS.warnHeightM, OPENING_LIMITS.warnMinHeightM);
+      if(wRes === 'block' || hRes === 'block') blocks.push(row);
+      else if(wRes === 'warn' || hRes === 'warn') warns.push(row);
     });
   });
-  return out;
+  return { blocks, warns };
 }
 
 window.hasratResetSpecs = function() {
@@ -4890,7 +4899,9 @@ window.runHasrat = function() {
   const p = currentProjectData;
   const rawSpaces = p.spaces || [];
   // حراسة: فتحات بمقاسات مش منطقية توقف التسعير والاعتماد لحد ما تتصلح
-  const openingIssues = openingSizeIssues(rawSpaces);
+  const openingCheck = openingSizeIssues(rawSpaces);
+  const openingIssues = openingCheck.blocks;
+  const openingWarnings = openingCheck.warns;
   const quoteBlocked = openingIssues.length > 0;
   const heightCm = p.height !== undefined ? p.height : sp.defaultWallHeightCm;
   const projHeight = heightCm / 100; // convert cm to meters
@@ -5753,22 +5764,34 @@ window.runHasrat = function() {
       <div style="font-size:13px;font-weight:900;color:#c0392b;margin-bottom:8px;">⚠️ الحصر موقوف — ${openingIssues.length} فتحة بمقاس مش منطقي</div>
       <div style="font-size:12px;color:var(--text2);line-height:1.8;margin-bottom:10px;">المقاسات دي مش بالمتر (غالباً اتسجلت بالسنتيمتر). مفيش إجمالي ولا اعتماد هيتحسب بيها، والتعديل يدوي من تاب المسطحات:</div>
       <div style="font-size:12px;color:var(--text);line-height:1.9;margin-bottom:12px;">
-        ${openingIssues.map(x => `• <b>${x.space}</b> — ${x.opening} ${x.index}: عرض ${fmtN_h(x.width)} / ارتفاع ${fmtN_h(x.height)} (${x.fields})`).join('<br>')}
+        ${openingIssues.map(x => `• <b>${x.space}</b> — ${x.opening} ${x.index}: ${x.fields.join(' · ')}`).join('<br>')}
       </div>
       <button onclick="switchTab('spaces')" style="padding:9px 16px;border-radius:8px;border:1px solid #c0392b;background:#fff;color:#c0392b;font-family:Cairo;font-weight:700;font-size:12px;cursor:pointer;">افتح تاب المسطحات وصحّح المقاسات</button>
     </div>` : '';
 
+  const openingWarningsHtml = (!quoteBlocked && openingWarnings.length) ? `
+    <div style="border:1px solid rgba(201,168,76,0.55);background:rgba(201,168,76,0.07);border-radius:10px;padding:12px 14px;margin-bottom:12px;">
+      <div style="font-size:12px;font-weight:900;color:var(--gold);margin-bottom:6px;">🔎 ${openingWarnings.length} فتحة بمقاس غير معتاد — بتتحسب زي ما هي، راجعها لو مش مقصودة</div>
+      <div style="font-size:11.5px;color:var(--text2);line-height:1.8;">
+        ${openingWarnings.map(x => `• <b>${x.space}</b> — ${x.opening} ${x.index}: ${x.fields.join(' · ')}`).join('<br>')}
+      </div>
+    </div>` : '';
+  // أي رقم معتمد على خصم الفتحات بيتوقف عن الظهور كرقم قابل للاستخدام طول ما التسعير موقوف
+  const hqAffected = (val, label, suffix) => quoteBlocked
+    ? `<div class="hq-card" style="border:1px dashed #c0392b;background:rgba(192,57,43,0.04);"><div class="hq-val" style="color:#c0392b;">—</div><div class="hq-lbl">${label} — موقوف</div></div>`
+    : `<div class="hq-card"><div class="hq-val">${val}${suffix || ''}</div><div class="hq-lbl">${label}</div></div>`;
+
   document.getElementById('hasratResults').innerHTML = `
-    ${openingIssuesHtml}
+    ${openingIssuesHtml}${openingWarningsHtml}
 
     <!-- Quick Summary Cards -->
     <div class="hasrat-quick-grid">
       <div class="hq-card"><div class="hq-val">${fmtN_h(totalFloorArea)}</div><div class="hq-lbl">م² أرضيات</div></div>
-      <div class="hq-card"><div class="hq-val">${fmtN_h(totalWallNet)}</div><div class="hq-lbl">م² حوائط صافي</div></div>
-      <div class="hq-card"><div class="hq-val">${fmtN_h(totalWallCeramicArea)}</div><div class="hq-lbl">م² سيراميك حوائط</div></div>
+      ${hqAffected(fmtN_h(totalWallNet), 'م² حوائط صافي')}
+      ${hqAffected(fmtN_h(totalWallCeramicArea), 'م² سيراميك حوائط')}
       <div class="hq-card"><div class="hq-val">${fmtN_h(allCeramicArea)}</div><div class="hq-lbl">م² سيراميك إجمالي</div></div>
       <div class="hq-card"><div class="hq-val">${totalDoorCount}</div><div class="hq-lbl">أبواب داخلية</div></div>
-      <div class="hq-card"><div class="hq-val">${fmtN_h(totalWindowWidthM)} م</div><div class="hq-lbl">شبابيك (قابل للفاتورة)</div></div>
+      ${hqAffected(fmtN_h(totalWindowWidthM), 'شبابيك (قابل للفاتورة)', ' م')}
       ${isAdminHasrat ? (quoteBlocked
         ? `<div class="hq-card" style="border:1.5px solid #c0392b;background:rgba(192,57,43,0.05);"><div class="hq-val" style="color:#c0392b;">—</div><div class="hq-lbl">الإجمالي موقوف</div></div>`
         : `<div class="hq-card"><div class="hq-val">${fmtH(grand)}</div><div class="hq-lbl">إجمالي التسعير ج.م</div></div>`) : ''}
