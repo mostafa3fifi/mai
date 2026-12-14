@@ -5789,7 +5789,7 @@ window.runHasrat = function() {
       <div class="hq-card"><div class="hq-val">${fmtN_h(totalFloorArea)}</div><div class="hq-lbl">م² أرضيات</div></div>
       ${hqAffected(fmtN_h(totalWallNet), 'م² حوائط صافي')}
       ${hqAffected(fmtN_h(totalWallCeramicArea), 'م² سيراميك حوائط')}
-      <div class="hq-card"><div class="hq-val">${fmtN_h(allCeramicArea)}</div><div class="hq-lbl">م² سيراميك إجمالي</div></div>
+      ${hqAffected(fmtN_h(allCeramicArea), 'م² سيراميك إجمالي')}
       <div class="hq-card"><div class="hq-val">${totalDoorCount}</div><div class="hq-lbl">أبواب داخلية</div></div>
       ${hqAffected(fmtN_h(totalWindowWidthM), 'شبابيك (قابل للفاتورة)', ' م')}
       ${isAdminHasrat ? (quoteBlocked
