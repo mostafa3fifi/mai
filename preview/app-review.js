@@ -4755,6 +4755,32 @@ function _hsNum(id, def) {
   return parseFloat(el.value) || def || 0;
 }
 
+// ── حراسة مقاسات الفتحات ──
+// الفتحات بتتخزن بالمتر. أي قيمة برّه المدى المنطقي (غالباً اتسجلت بالسنتيمتر)
+// مش بتتحسب في حصر ولا تسعير، والشاشة بتطلب تصحيحها بدل ما تستخدمها في عرض سعر.
+const OPENING_LIMITS = { wMin: 0.3, wMax: 8, hMin: 1.0, hMax: 4.5 };
+function openingSizeIssues(spaces){
+  const out = [];
+  (spaces || []).forEach(space => {
+    (space.openings || []).forEach((op, i) => {
+      const isWin = op.type === 'window';
+      const w = parseFloat(op.width), h = parseFloat(op.height);
+      const bad = [];
+      if(!(w >= OPENING_LIMITS.wMin && w <= OPENING_LIMITS.wMax)) bad.push('العرض');
+      if(!(h >= OPENING_LIMITS.hMin && h <= OPENING_LIMITS.hMax)) bad.push('الارتفاع');
+      if(!bad.length) return;
+      out.push({
+        space: space.name || space.type || 'فراغ',
+        opening: op.label || (isWin ? 'شباك' : 'باب'),
+        index: i + 1,
+        width: op.width, height: op.height,
+        fields: bad.join(' و ')
+      });
+    });
+  });
+  return out;
+}
+
 window.hasratResetSpecs = function() {
   if(!confirm('إعادة تعيين كل إعدادات الحصر للقيم الافتراضية؟')) return;
   localStorage.removeItem('hasrat_specs_v1');
@@ -4863,6 +4889,9 @@ window.runHasrat = function() {
 
   const p = currentProjectData;
   const rawSpaces = p.spaces || [];
+  // حراسة: فتحات بمقاسات مش منطقية توقف التسعير والاعتماد لحد ما تتصلح
+  const openingIssues = openingSizeIssues(rawSpaces);
+  const quoteBlocked = openingIssues.length > 0;
   const heightCm = p.height !== undefined ? p.height : sp.defaultWallHeightCm;
   const projHeight = heightCm / 100; // convert cm to meters
 
@@ -5719,7 +5748,18 @@ window.runHasrat = function() {
   // ── Render Results ──
   const hr = () => `<div style="border-top:1px solid var(--cream3);margin:6px 0;"></div>`;
 
+  const openingIssuesHtml = quoteBlocked ? `
+    <div style="border:1.5px solid #c0392b;background:rgba(192,57,43,0.05);border-radius:10px;padding:14px 16px;margin-bottom:12px;">
+      <div style="font-size:13px;font-weight:900;color:#c0392b;margin-bottom:8px;">⚠️ الحصر موقوف — ${openingIssues.length} فتحة بمقاس مش منطقي</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.8;margin-bottom:10px;">المقاسات دي مش بالمتر (غالباً اتسجلت بالسنتيمتر). مفيش إجمالي ولا اعتماد هيتحسب بيها، والتعديل يدوي من تاب المسطحات:</div>
+      <div style="font-size:12px;color:var(--text);line-height:1.9;margin-bottom:12px;">
+        ${openingIssues.map(x => `• <b>${x.space}</b> — ${x.opening} ${x.index}: عرض ${fmtN_h(x.width)} / ارتفاع ${fmtN_h(x.height)} (${x.fields})`).join('<br>')}
+      </div>
+      <button onclick="switchTab('spaces')" style="padding:9px 16px;border-radius:8px;border:1px solid #c0392b;background:#fff;color:#c0392b;font-family:Cairo;font-weight:700;font-size:12px;cursor:pointer;">افتح تاب المسطحات وصحّح المقاسات</button>
+    </div>` : '';
+
   document.getElementById('hasratResults').innerHTML = `
+    ${openingIssuesHtml}
 
     <!-- Quick Summary Cards -->
     <div class="hasrat-quick-grid">
@@ -5729,7 +5769,9 @@ window.runHasrat = function() {
       <div class="hq-card"><div class="hq-val">${fmtN_h(allCeramicArea)}</div><div class="hq-lbl">م² سيراميك إجمالي</div></div>
       <div class="hq-card"><div class="hq-val">${totalDoorCount}</div><div class="hq-lbl">أبواب داخلية</div></div>
       <div class="hq-card"><div class="hq-val">${fmtN_h(totalWindowWidthM)} م</div><div class="hq-lbl">شبابيك (قابل للفاتورة)</div></div>
-      ${isAdminHasrat ? `<div class="hq-card"><div class="hq-val">${fmtH(grand)}</div><div class="hq-lbl">إجمالي التسعير ج.م</div></div>` : ''}
+      ${isAdminHasrat ? (quoteBlocked
+        ? `<div class="hq-card" style="border:1.5px solid #c0392b;background:rgba(192,57,43,0.05);"><div class="hq-val" style="color:#c0392b;">—</div><div class="hq-lbl">الإجمالي موقوف</div></div>`
+        : `<div class="hq-card"><div class="hq-val">${fmtH(grand)}</div><div class="hq-lbl">إجمالي التسعير ج.م</div></div>`) : ''}
       <div class="hq-card"><div class="hq-val">${wetSpaces}</div><div class="hq-lbl">فراغات سباكة</div></div>
       <div class="hq-card"><div class="hq-val">${acSpaceCount}</div><div class="hq-lbl">تكييفات</div></div>
       <div class="hq-card"><div class="hq-val">${lightSpotCount}</div><div class="hq-lbl">اسبوتات</div></div>
@@ -6194,7 +6236,7 @@ window.runHasrat = function() {
           <br><br>
           الإجمالي في التشطيبات = الخامات + المصنعية تلقائياً — بدون ازدواج.
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;color:var(--text2);margin-bottom:14px;background:var(--cream2);border-radius:8px;padding:10px 12px;">
+        ${quoteBlocked ? '<div style="font-size:12px;color:#c0392b;font-weight:700;line-height:1.8;">الاعتماد متوقف لحد ما مقاسات الفتحات تتصلح — الأرقام فوق محسوبة على مقاسات مش سليمة.</div>' : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;color:var(--text2);margin-bottom:14px;background:var(--cream2);border-radius:8px;padding:10px 12px;">
           <div>📦 نقاشة — خامات: <strong>${fmtH(paintTotal)}</strong></div>
           <div>🔨 مصنعية نقاشة: <strong>${fmtH(laborPaint)}</strong></div>
           <div>📦 محارة — خامات: <strong>${fmtH(plasterTotal)}</strong></div>
@@ -6209,9 +6251,9 @@ window.runHasrat = function() {
         <button onclick="applyHasratToProject(${paintTotal},${plasterTotal},${tileFloorCost+tileWallCost+ceramicBeddingTotal},${electricalMaterialsCost+lightingMaterialsCost},${plumbingMaterialsCost+plumbingFinishingCost},${laborPaint},${laborPlaster},${laborCeramic},${laborElectrical},${laborPlumber+laborACDrain})"
           style="width:100%;padding:13px;background:linear-gradient(135deg,var(--gold),var(--gold-dk));color:#fff;border:none;border-radius:8px;font-family:Cairo;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 4px 16px rgba(201,168,76,0.3);">
           ✅ اعتماد الحصر وتوزيعه على البنود والطاقم
-        </button>
+        </button>`}
       </div>` : ''}
-      <button class="hasrat-print-btn" onclick="printHasrat()">🖨️ طباعة / PDF</button>
+      ${quoteBlocked ? '<div style="font-size:12px;color:var(--text3);padding:10px 0;">🖨️ الطباعة متوقفة لحد ما مقاسات الفتحات تتصلح.</div>' : '<button class="hasrat-print-btn" onclick="printHasrat()">🖨️ طباعة / PDF</button>'}
     </div>` : ''}
   `;
   enhanceHasratCollapsibles();
