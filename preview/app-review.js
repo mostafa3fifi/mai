@@ -4775,7 +4775,9 @@ function openingSizeIssues(spaces){
       };
       const check = (raw, field, warnHigh, warnLow) => {
         const v = parseFloat(raw);
-        if(raw === '' || raw === null || raw === undefined || !isFinite(v)){ row.fields.push(field + ': مش رقم'); return 'block'; }
+        // نص مش رقم نظيف (زي "1,5" أو "2.5م") مايتحولش صامت لرقم غلط
+        const textNotClean = typeof raw === 'string' && raw.trim() !== '' && !/^-?\d+(\.\d+)?$/.test(raw.trim());
+        if(raw === '' || raw === null || raw === undefined || !isFinite(v) || textNotClean){ row.fields.push(field + ': مش رقم'); return 'block'; }
         if(v <= 0){ row.fields.push(field + ': صفر أو أقل'); return 'block'; }
         if(v >= OPENING_LIMITS.hardMaxM){ row.fields.push(field + ': ' + fmtN_h(v) + ' م — غالباً بالسنتيمتر'); return 'block'; }
         if(v > warnHigh || v < warnLow){ row.fields.push(field + ': ' + fmtN_h(v) + ' م — مقاس غير معتاد'); return 'warn'; }
