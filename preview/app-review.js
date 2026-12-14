@@ -5871,7 +5871,9 @@ window.runHasrat = function() {
       <div class="hasrat-result-row"><span class="hasrat-result-label">التشوين — دور ${tashweenFloor}: ${fmtH(sp.tashweenBaseEGP ?? 200)} ج + ${fmtH(sp.tashweenPerFloorEGP ?? 50)} ج × ${tashweenFloor - 1}</span><span class="hasrat-result-val">${fmtH(tashweenCost)} ج.م</span></div>
       <div class="hasrat-result-row"><span class="hasrat-result-label">مصنعية عزل — ${fmtN_h(bathFloorArea)} م² × ${fmtH(sp.laborInsulationPerM2 ?? 250)} ج</span><span class="hasrat-result-val">${fmtH(laborInsulation)} ج.م</span></div>
       ${hr()}
-      <div class="hasrat-result-row"><span class="hasrat-result-label">مصنعية محارة حوائط — ${fmtN_h(plasterArea)} م² × ${fmtH(sp.laborPlasterPerM2)} ج</span><span class="hasrat-result-val">${fmtH(laborPlasterWalls)} ج.م</span></div>
+      ${quoteBlocked
+        ? `<div class="hasrat-result-row"><span class="hasrat-result-label">مصنعية محارة حوائط — موقوف</span><span class="hasrat-result-val" style="color:#c0392b;">مش بتتحسب — المساحة معتمدة على خصم الفتحات</span></div>`
+        : `<div class="hasrat-result-row"><span class="hasrat-result-label">مصنعية محارة حوائط — ${fmtN_h(plasterArea)} م² × ${fmtH(sp.laborPlasterPerM2)} ج</span><span class="hasrat-result-val">${fmtH(laborPlasterWalls)} ج.م</span></div>`}
       <div class="hasrat-result-row"><span class="hasrat-result-label">مصنعية محارة سقف — ${fmtN_h(ceilingPlasterArea)} م² × ${fmtH(sp.laborPlasterCeilingPerM2 ?? 115)} ج</span><span class="hasrat-result-val">${fmtH(laborPlasterCeiling)} ج.م</span></div>
       <div class="hasrat-result-row"><span class="hasrat-result-label">مصنعية كهرباء (${fmtN_h(totalFloorArea)} م² — تدرّج)</span><span class="hasrat-result-val">${fmtH(laborElectrical)} ج.م</span></div>
       <div class="hasrat-result-row"><span class="hasrat-result-label">تركيب اسبوت — ${lightSpotCount} × ${fmtH(sp.laborSpotInstall ?? 40)} ج</span><span class="hasrat-result-val">${fmtH(laborSpotInstall)} ج.م</span></div>
